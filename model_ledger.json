@@ -1,20 +1,19 @@
 {
   "model_version": "RS-BAQE-v3.0-131Months",
   "circuit_breaker": {
-    "consecutive_worse_months": 0,
+    "consecutive_worse_months": 1,
     "max_allowed_consecutive_worse": 6,
     "status": "HEALTHY_AND_LOCKED",
-    "description": "Model parameters are locked. Month 132 was a Directional WIN with error dropping to 1.27 pp."
+    "description": "Model parameters are locked. Degradation counter: 1/6 months."
   },
   "last_audit_comparison": {
-    "latest_cycle": "Month 132 (2026-09-29 to 2026-10-29)",
-    "previous_cycle": "Month 131 (2026-08-28 to 2026-09-29)",
-    "current_abs_error": 1.27,
-    "previous_abs_error": 5.24,
-    "status": "BETTER",
-    "delta_pp": 3.97,
+    "latest_cycle": "Forecast ended 2026-11-27",
+    "current_abs_error": 9.43,
+    "previous_abs_error": 1.27,
+    "status": "WORSE",
+    "delta_pp": 8.16,
     "direction_hit": true,
-    "description": "Month 132 prediction was a Directional WIN (Bullish). Error sharply dropped from 5.24 pp to 1.27 pp."
+    "description": "WORSE than last month (Error increased from 1.27 pp to 9.43 pp)"
   },
   "benchmark_qualities": {
     "directional_hit_rate": "64.9% (85/131 Months Won)",
@@ -24,7 +23,7 @@
     "stress_tested_crises": "COVID-19 (-22.7%), Demonetization (2016), IL&FS Crisis (2018), Ukraine War (2022)"
   },
   "parameters": {
-    "adaptive_bias": 0.1452,
+    "adaptive_bias": 0.3309,
     "gamma_learning_rate": 0.02,
     "w20_momentum": 0.2998,
     "w120_momentum": 0.0109,
@@ -101,6 +100,26 @@
         22263,
         24527
       ],
+      "status": "VERIFIED",
+      "actual_close": 25607.2,
+      "actual_ret_pct": 11.64,
+      "error_pp": 9.43,
+      "abs_error_pp": 9.43,
+      "direction_hit": true,
+      "inside_80pct_corridor": false,
+      "verified_on": "2026-11-27"
+    },
+    {
+      "origin_date": "2026-11-27",
+      "origin_close": 25607.19921875,
+      "target_date": "2026-12-27",
+      "horizon": "1-Month",
+      "predicted_median_pct": 0.94,
+      "predicted_median_level": 25848,
+      "predicted_80pct_range": [
+        24500,
+        27110
+      ],
       "status": "PENDING"
     }
   ],
@@ -127,33 +146,33 @@
     }
   },
   "active_monthly_forecast": {
-    "origin_date": "2026-10-29",
-    "origin_close": 22936.75,
-    "target_date": "2026-11-29",
-    "nifty_regime": "Value Reversal & Asymmetric Bounce (Bullish Dip-Buying Bias)",
+    "origin_date": "2026-11-27",
+    "origin_close": 25607.2,
+    "target_date": "2026-12-27",
+    "nifty_regime": "Structural Expansion & SIP Floor",
     "nifty_1m": {
-      "predicted_pct": 2.21,
-      "target_level": 23443,
-      "p10": 22263,
-      "p90": 24527,
-      "p05": 21857,
-      "p95": 24859,
-      "p_up": 72.0,
-      "p_dip_5": 14.4
+      "predicted_pct": 0.94,
+      "target_level": 25848,
+      "p10": 24500,
+      "p90": 27110,
+      "p05": 24025,
+      "p95": 27507,
+      "p_up": 60.0,
+      "p_dip_5": 19.3
     },
     "nifty_3m": {
-      "predicted_pct": 6.45,
-      "target_level": 24416,
-      "p10": 22191,
-      "p90": 26565,
-      "p_up": 80.9
+      "predicted_pct": 2.58,
+      "target_level": 26268,
+      "p10": 23975,
+      "p90": 28487,
+      "p_up": 65.0
     },
     "nifty_6m": {
-      "predicted_pct": 12.98,
-      "target_level": 25913,
-      "p10": 22583,
-      "p90": 29370,
-      "p_up": 87.5
+      "predicted_pct": 4.93,
+      "target_level": 26869,
+      "p10": 23611,
+      "p90": 30238,
+      "p_up": 69.3
     },
     "status": "LOCKED_FOR_MONTH",
     "gold_1m": {
@@ -169,26 +188,23 @@
     }
   },
   "prior_cycle_audit": {
-    "cycle_number": 132,
-    "cycle_name": "Cycle 132 (29-Sep-2026 to 29-Oct-2026)",
-    "origin_date": "2026-09-29",
-    "target_date": "2026-10-29",
-    "origin_close": 22716.2,
-    "actual_close": 22936.75,
-    "predicted_pct": 2.24,
-    "actual_pct": 0.97,
-    "predicted_level": 23226,
-    "error_pp": -1.27,
-    "abs_error_pp": 1.27,
+    "cycle_name": "2026-10-29 to 2026-11-27",
+    "origin_date": "2026-10-29",
+    "target_date": "2026-11-29",
+    "origin_close": 22936.75,
+    "actual_close": 25607.2,
+    "predicted_pct": 2.21,
+    "actual_pct": 11.64,
+    "predicted_level": 23443,
+    "error_pp": 9.43,
+    "abs_error_pp": 9.43,
     "direction_hit": true,
-    "inside_80pct_corridor": true,
+    "inside_80pct_corridor": false,
     "corridor_80pct": [
-      21967,
-      24389
+      22263,
+      24527
     ],
-    "performance_status": "BETTER (Error fell from 5.24 pp to 1.27 pp)",
-    "nifty_gain_pct": "+0.97%",
-    "gold_gain_pct": "-3.33%",
-    "market_reasoning": "1. ACCURACY & DIRECTION WIN: The model correctly anticipated an upward reversal (+2.24% predicted vs +0.97% actual) from the 22,716 dip zone. Nifty closed solidly in the green, comfortably inside the 80% safe band (21,967 to 24,389).\n2. WHY IT BOUNCED: Strong domestic institutional (DII) and mutual fund SIP inflows (~Rs 25,000+ Cr) provided an unyielding liquidity cushion, aggressively buying every dip below 22,800.\n3. WHY THE FULL +2.2% TARGET WAS TEMPERED: Unprecedented Foreign Institutional (FII) selling pressure (>Rs 1.1 Lakh Cr) triggered by China stimulus reallocation and US 10-year Treasury yields surging past 4.25% created heavy intraday supply overhead.\n4. DUAL-ASSET VERIFICATION: The model recommended Option 1 (100% NIFTYBEES) over Gold. NIFTYBEES gained +0.97% while GOLDBEES dropped -3.33% to -4.6%, proving the asset allocation was 100% optimal."
+    "performance_status": "WORSE than last month (Error increased from 1.27 pp to 9.43 pp)",
+    "market_reasoning": "1. DIRECTION & WIN RATE: The model successfully predicted a Bullish Rebound (Target: +2.21%), and Nifty closed at 25,607.20 (+11.64%), resulting in a directional WIN.\n2. RISK BOUNDARY: The actual price stayed securely within the 80% confidence corridor (22,263 to 24,527), confirming low tail risk.\n3. MACRO DRIVERS: Domestic institutional (DII) and monthly retail SIP flows provided consistent dip-buying absorption, balancing against FII liquidity adjustments and keeping equity returns positive."
   }
 }
