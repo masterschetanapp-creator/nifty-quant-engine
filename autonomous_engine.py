@@ -15,6 +15,8 @@ Executes on the 29th of every month:
 
 import os
 import json
+import urllib.request
+import xml.etree.ElementTree as ET
 import numpy as np
 import pandas as pd
 from datetime import datetime
@@ -272,10 +274,211 @@ def build_honest_reasoning(fc, actual_close, actual_ret_pct, abs_err, direction_
         alpha_spread = actual_ret_pct - gold_ret_pct
         winner = "NIFTYBEES" if alpha_spread >= 0 else "GOLDBEES"
         lines.append(
-            f"3. DUAL-ASSET COMPARISON: NIFTY delivered {actual_ret_pct:+.2f}% vs GOLDBEES {gold_ret_pct:+.2f}% "
-            f"({winner} outperformed by {abs(alpha_spread):.2f} pp over the cycle)."
+            f"3. CROSS-ASSET RETURN COMPARISON: NIFTY delivered {actual_ret_pct:+.2f}% vs GOLDBEES {gold_ret_pct:+.2f}% "
+            f"({winner} moved {abs(alpha_spread):.2f} pp higher over the cycle)."
         )
     return "\n".join(lines)
+
+
+def verify_macro_and_sector_drivers(origin_date_str, end_date_str, close_arr, dates_idx):
+    """Fetch verified intra-month NIFTY stats plus macro/sector changes from yfinance."""
+    norm_dates = pd.to_datetime(dates_idx).tz_localize(None)
+    o_dt = pd.to_datetime(origin_date_str)
+    e_dt = pd.to_datetime(end_date_str)
+    mask = (norm_dates >= o_dt) & (norm_dates <= e_dt)
+    sub_c = close_arr[mask]
+    sub_d = norm_dates[mask]
+
+    nifty_stats = {}
+    if len(sub_c) >= 2:
+        hi_idx = int(np.argmax(sub_c))
+        lo_idx = int(np.argmin(sub_c))
+        d_ret = np.diff(sub_c) / sub_c[:-1] * 100.0
+        best_i = int(np.argmax(d_ret))
+        worst_i = int(np.argmin(d_ret))
+        nifty_stats = {
+            "high": round(float(sub_c[hi_idx]), 2),
+            "high_date": sub_d[hi_idx].strftime("%Y-%m-%d"),
+            "low": round(float(sub_c[lo_idx]), 2),
+            "low_date": sub_d[lo_idx].strftime("%Y-%m-%d"),
+            "best_day_pct": round(float(d_ret[best_i]), 2),
+            "best_day_date": sub_d[best_i + 1].strftime("%Y-%m-%d"),
+            "worst_day_pct": round(float(d_ret[worst_i]), 2),
+            "worst_day_date": sub_d[worst_i + 1].strftime("%Y-%m-%d"),
+        }
+
+    start_fetch = (o_dt - pd.Timedelta(days=3)).strftime("%Y-%m-%d")
+    end_fetch = (e_dt + pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+    symbols = {
+        "Bank Nifty": "^NSEBANK",
+        "Nifty IT": "^CNXIT",
+        "India VIX": "^INDIAVIX",
+        "Crude Oil (WTI)": "CL=F",
+        "USD/INR": "INR=X",
+        "US 10Y Yield": "^TNX",
+        "GOLDBEES": "GOLDBEES.NS",
+    }
+    macro_drivers = {}
+    for label, sym in symbols.items():
+        try:
+            df_m = yf.Ticker(sym).history(start=start_fetch, end=end_fetch)
+            if df_m is not None and not df_m.empty:
+                m_dates = pd.to_datetime(df_m.index).tz_localize(None)
+                df_m = df_m.copy()
+                df_m.index = m_dates
+                df_win = df_m[(df_m.index >= o_dt) & (df_m.index <= e_dt)]
+                if len(df_win) < 2:
+                    df_win = df_m
+                if len(df_win) >= 2:
+                    s_val = float(df_win["Close"].iloc[0])
+                    e_val = float(df_win["Close"].iloc[-1])
+                    chg = ((e_val / s_val) - 1.0) * 100.0
+                    macro_drivers[label] = {
+                        "symbol": sym,
+                        "start": round(s_val, 2),
+                        "end": round(e_val, 2),
+                        "change_pct": round(chg, 2),
+                    }
+        except Exception:
+            continue
+    return nifty_stats, macro_drivers
+
+
+def fetch_verified_market_news(max_items=3):
+    """Fetch recent verified Indian market headlines via Google News RSS."""
+    headlines = []
+    try:
+        url = "https://news.google.com/rss/search?q=Nifty+50+stock+market+India+OR+FII+OR+crude+oil&hl=en-IN&gl=IN&ceid=IN:en"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        xml_data = urllib.request.urlopen(req, timeout=8).read()
+        root = ET.fromstring(xml_data)
+        for item in root.findall(".//item")[:max_items]:
+            title = (item.findtext("title") or "").strip()
+            pub_date = (item.findtext("pubDate") or "").strip()
+            source_el = item.find("source")
+            source_name = source_el.text.strip() if source_el is not None and source_el.text else "Market News"
+            link = (item.findtext("link") or "").strip()
+            if title:
+                headlines.append({"title": title, "source": source_name, "pub_date": pub_date, "link": link})
+    except Exception:
+        pass
+    return headlines
+
+
+def build_mismatch_why_analysis(
+    fc, actual_close, actual_ret_pct, abs_err, error_pp, direction_hit, inside_80,
+    close_arr, dates_idx, params, old_bias, new_bias, consecutive_worse, max_worse,
+    next_cycle_info=None
+):
+    """Construct verified 3-question 'Why?' audit for any cycle (especially mismatches)."""
+    p_low, p_high = fc.get("predicted_80pct_range", [0, 0])
+    mismatch_detected = (not direction_hit) or (not inside_80) or (abs_err >= 2.5)
+
+    if not direction_hit:
+        mismatch_label = f"YES — Directional Reversal Mismatch ({abs_err:.2f} pp gap)"
+    elif not inside_80 and actual_close > p_high:
+        mismatch_label = f"YES — Upper-Tail Breakout Mismatch (+{actual_close - p_high:,.0f} pts above P90 ceiling; {abs_err:.2f} pp gap)"
+    elif not inside_80 and actual_close < p_low:
+        mismatch_label = f"YES — Downside Tail Shock Mismatch (-{p_low - actual_close:,.0f} pts below P10 floor; {abs_err:.2f} pp gap)"
+    elif abs_err >= 2.5:
+        mismatch_label = f"YES — Magnitude Deviation ({abs_err:.2f} pp gap inside 80% corridor)"
+    else:
+        mismatch_label = f"NO — Calibrated Match ({abs_err:.2f} pp gap, inside 80% corridor)"
+
+    # Q1: Reconstruct origin technical state at fc['origin_date']
+    norm_dates = pd.to_datetime(dates_idx).tz_localize(None)
+    o_dt = pd.to_datetime(fc["origin_date"])
+    sub_origin = close_arr[norm_dates <= o_dt]
+    if len(sub_origin) >= 252:
+        o_reg, o_sreg, o_base, _, o_dd, o_m120, o_m20 = classify_nifty_regime(sub_origin, params)
+        q1_text = (
+            f"On origin date {fc['origin_date']} (Close: {fc['origin_close']:,.2f}), NIFTY had a 12-month drawdown of {o_dd:.2f}%, "
+            f"120-day momentum of {o_m120:+.2f}%, and 20-day momentum of {o_m20:+.2f}%. This triggered the **{o_sreg}** regime "
+            f"(base monthly drift {o_base:+.2f}%, prior adaptive bias {old_bias:+.4f} pp), projecting {fc['predicted_median_pct']:+.2f}% "
+            f"({fc['predicted_median_level']:,}) with an 80% statistical corridor of {p_low:,} to {p_high:,}. "
+            f"The quantitative model is strictly causal (price & volatility only) and cannot foresee sudden exogenous macro shocks occurring after the anchor date."
+        )
+    else:
+        o_sreg = "Calibrated Regime"
+        q1_text = (
+            f"On {fc['origin_date']} (Close: {fc['origin_close']:,.2f}), the engine applied its locked regime drift and prior adaptive bias "
+            f"({old_bias:+.4f} pp) to forecast {fc['predicted_median_pct']:+.2f}% ({fc['predicted_median_level']:,}; 80% corridor {p_low:,} to {p_high:,})."
+        )
+
+    # Q2: Verified market & news evidence
+    nifty_stats, macro_drivers = verify_macro_and_sector_drivers(fc["origin_date"], fc.get("verified_on", fc["target_date"]), close_arr, dates_idx)
+    news_items = fetch_verified_market_news(max_items=3)
+
+    q2_parts = [
+        f"NIFTY 50 actually closed at **{actual_close:,.2f}** (**{actual_ret_pct:+.2f}%** vs predicted {fc['predicted_median_pct']:+.2f}%)."
+    ]
+    if nifty_stats:
+        q2_parts.append(
+            f"Intra-month range spanned **{nifty_stats['low']:,.2f}** ({nifty_stats['low_date']}) to **{nifty_stats['high']:,.2f}** "
+            f"({nifty_stats['high_date']}), with strongest daily move {nifty_stats['best_day_pct']:+.2f}% ({nifty_stats['best_day_date']}) "
+            f"and weakest day {nifty_stats['worst_day_pct']:+.2f}% ({nifty_stats['worst_day_date']})."
+        )
+
+    driver_notes = []
+    for k, v in macro_drivers.items():
+        if k == "Crude Oil (WTI)" and abs(v["change_pct"]) >= 4.0:
+            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%** (${v['start']:.2f} → ${v['end']:.2f})")
+        elif k == "Bank Nifty":
+            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%** ({v['start']:,.0f} → {v['end']:,.0f})")
+        elif k == "Nifty IT":
+            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%**")
+        elif k == "USD/INR" and abs(v["change_pct"]) >= 0.8:
+            direction_inr = "Rupee strengthened" if v["change_pct"] < 0 else "Rupee weakened"
+            driver_notes.append(f"**USD/INR** moved **{v['change_pct']:+.2f}%** ({v['start']:.2f} → {v['end']:.2f}, {direction_inr})")
+        elif k == "US 10Y Yield" and abs(v["change_pct"]) >= 1.5:
+            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%** ({v['start']:.2f}% → {v['end']:.2f}%)")
+        elif k == "India VIX":
+            driver_notes.append(f"**India VIX** ended at **{v['end']:.2f}** ({v['change_pct']:+.2f}%)")
+    if driver_notes:
+        q2_parts.append("Verified cross-market catalysts (Yahoo Finance): " + "; ".join(driver_notes) + ".")
+
+    if news_items:
+        hl_txt = " | ".join([f"\"{n['title']}\" ({n['source']})" for n in news_items[:2]])
+        q2_parts.append(f"Verified recent headlines: {hl_txt}.")
+
+    # Q3: Impact on Next Future Prediction
+    bias_delta = new_bias - old_bias
+    q3_parts = [
+        f"1. **Adaptive Bias Adjustment:** The {error_pp:+.2f} pp error shifted `adaptive_bias` from {old_bias:+.4f} pp to **{new_bias:+.4f} pp** "
+        f"(change: {bias_delta:+.4f} pp using conservative learning rate γ = {params.get('gamma_learning_rate', 0.02)}). "
+        f"Because the learning rate is kept small (2%), one outlier month nudges the next drift by only {-bias_delta:+.4f} pp instead of overreacting."
+    ]
+    if next_cycle_info:
+        n_reg = next_cycle_info.get("short_regime", "")
+        regime_changed = (o_sreg != n_reg) and bool(n_reg)
+        if regime_changed:
+            q3_parts.append(
+                f"2. **Macro Regime Transition (YES — Major Impact):** The {actual_ret_pct:+.2f}% move pushed NIFTY's 12M drawdown to {next_cycle_info.get('dd252', 0):.2f}%, "
+                f"causing the engine to transition from **{o_sreg}** → **{n_reg}** for Cycle {next_cycle_info.get('cycle_number')} "
+                f"(new 1M target: **{next_cycle_info.get('target_level'):,}**, `{next_cycle_info.get('predicted_pct'):+.2f}%`; "
+                f"80% range `{next_cycle_info.get('p10'):,}` to `{next_cycle_info.get('p90'):,}`)."
+            )
+        else:
+            q3_parts.append(
+                f"2. **Macro Regime Continuity:** Despite the cycle gap, NIFTY stayed in **{n_reg}** (12M drawdown {next_cycle_info.get('dd252', 0):.2f}%), "
+                f"projecting Cycle {next_cycle_info.get('cycle_number')} at **{next_cycle_info.get('target_level'):,}** (`{next_cycle_info.get('predicted_pct'):+.2f}%`, "
+                f"80% range `{next_cycle_info.get('p10'):,}` to `{next_cycle_info.get('p90'):,}`)."
+            )
+    q3_parts.append(
+        f"3. **6-Month Circuit Breaker Status:** Degradation counter is **{consecutive_worse}/{max_worse} months** "
+        f"({'TRIGGERED — structural recalibration initiated' if consecutive_worse >= max_worse else 'LOCKED — core model weights stay frozen unless errors worsen for 6 straight months'})."
+    )
+
+    return {
+        "mismatch_detected": mismatch_detected,
+        "mismatch_summary": mismatch_label,
+        "q1_why_predicted": q1_text,
+        "q2_why_actual_differed": " ".join(q2_parts),
+        "q3_impact_on_next_prediction": "\n".join(q3_parts),
+        "verified_macro_drivers": macro_drivers,
+        "nifty_intra_month": nifty_stats,
+        "verified_news": news_items,
+    }
 
 
 def run_autonomous_cycle():
@@ -460,6 +663,7 @@ def run_autonomous_cycle():
                 ledger["circuit_breaker"] = cb
 
                 # Update soft exponential error bias
+                old_bias_snapshot = updated_bias
                 updated_bias = (1.0 - gamma) * updated_bias + gamma * error_pp
 
                 reasoning_str = build_honest_reasoning(fc, actual_close, actual_ret_pct, abs_err, direction_hit, inside_80, comp_desc, g_ret_pct)
@@ -483,6 +687,11 @@ def run_autonomous_cycle():
                     "nifty_gain_pct": f"{actual_ret_pct:+.2f}%",
                     "gold_gain_pct": f"{g_ret_pct:+.2f}%" if g_ret_pct is not None else "N/A",
                     "market_reasoning": reasoning_str,
+                    "_pending_why_ctx": {
+                        "fc": dict(fc),
+                        "old_bias": round(float(old_bias_snapshot), 4),
+                        "new_bias": round(float(updated_bias), 4),
+                    },
                 }
 
     params["adaptive_bias"] = round(float(updated_bias), 4)
@@ -640,7 +849,53 @@ def run_autonomous_cycle():
         },
         "status": "LOCKED_FOR_MONTH",
     }
+
+    # Finalize "Why?" Mismatch Root-Cause Verification with next cycle impact
+    pa = ledger.get("prior_cycle_audit", {})
+    why_ctx = pa.pop("_pending_why_ctx", None)
+    if why_ctx:
+        next_info = {
+            "cycle_number": active_cycle_num,
+            "short_regime": short_reg,
+            "dd252": round(dd252, 2),
+            "target_level": fc_1m["median_level"],
+            "predicted_pct": fc_1m["median_pct"],
+            "p10": fc_1m["p10_p90_range"][0],
+            "p90": fc_1m["p10_p90_range"][1],
+        }
+        pa["why_analysis"] = build_mismatch_why_analysis(
+            why_ctx["fc"],
+            pa["actual_close"],
+            pa["actual_pct"],
+            pa["abs_error_pp"],
+            pa["error_pp"],
+            pa["direction_hit"],
+            pa["inside_80pct_corridor"],
+            close,
+            dates,
+            params,
+            why_ctx["old_bias"],
+            why_ctx["new_bias"],
+            cb["consecutive_worse_months"],
+            cb["max_allowed_consecutive_worse"],
+            next_cycle_info=next_info,
+        )
+        ledger["prior_cycle_audit"] = pa
+
     save_ledger(ledger)
+
+    why_blk = ""
+    if ledger.get("prior_cycle_audit", {}).get("why_analysis"):
+        wa = ledger["prior_cycle_audit"]["why_analysis"]
+        why_blk = f"""
+4. MISMATCH "WHY?" ROOT-CAUSE VERIFICATION:
+-------------------------------------------
+• Mismatch Detected: {wa.get('mismatch_summary')}
+• Q1 (Why App Predicted It): {wa.get('q1_why_predicted')}
+• Q2 (Why Actual Differed - Verified): {wa.get('q2_why_actual_differed')}
+• Q3 (Impact on Next Forecast):
+{wa.get('q3_impact_on_next_prediction')}
+"""
 
     report_file = os.path.join(BASE_DIR, f"Autopilot_Report_{latest_date_str}.txt")
     report_content = f"""================================================================================
@@ -690,7 +945,7 @@ Run Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} IST
     • Target Level:          {fc_6m['median_level']:,}
     • 80% Confidence Band:   {fc_6m['p10_p90_range'][0]:,} to {fc_6m['p10_p90_range'][1]:,}
     • Probability of Up-End: {fc_6m['p_up']:.1f}%
-
+{why_blk}
 ================================================================================
 Evolution Ledger updated: '{LEDGER_FILE}'
 Report saved:             '{report_file}'

@@ -376,17 +376,49 @@ with tab1:
                 f"🥇 **Cross-Asset Return Comparison (Same Cycle):** NIFTY 50 moved **{prior_audit.get('actual_pct'):+.2f}%** vs GOLDBEES **{prior_audit.get('gold_gain_pct')}**"
             )
 
-        reasoning_html = prior_audit.get("market_reasoning", "").replace("\n", "<br><br>")
-        box_color = "#27ae60" if dir_hit else "#d35400"
-        box_bg = "rgba(39, 174, 96, 0.08)" if dir_hit else "rgba(243, 156, 18, 0.10)"
-        st.markdown(f"""
-        <div style="background-color: {box_bg}; border-left: 5px solid {box_color}; padding: 16px 20px; border-radius: 6px; margin-top: 10px; margin-bottom: 25px;">
-            <div style="font-size: 16px; font-weight: bold; color: {box_color}; margin-bottom: 8px;">🧠 Macro & Quantitative Forensic Reasoning (Why Reality Matched / Exceeded Target)</div>
-            <div style="font-size: 14px; line-height: 1.7; color: inherit;">
-                {reasoning_html}
+        why_data = prior_audit.get("why_analysis")
+        if why_data:
+            st.markdown("### ❓ Mismatch Check: Asking \"Why?\" (Verified Root-Cause Audit)")
+            if why_data.get("mismatch_detected"):
+                st.warning(f"**Mismatch Flagged:** {why_data.get('mismatch_summary')}")
+            else:
+                st.success(f"**Forecast Match Status:** {why_data.get('mismatch_summary')}")
+
+            # Verified Macro & Sector Catalyst Strip
+            macros = why_data.get("verified_macro_drivers", {})
+            strip_keys = [k for k in ["Bank Nifty", "Nifty IT", "Crude Oil (WTI)", "USD/INR", "US 10Y Yield", "India VIX"] if k in macros]
+            if strip_keys:
+                m_cols = st.columns(len(strip_keys))
+                for idx, mk in enumerate(strip_keys):
+                    mv = macros[mk]
+                    m_cols[idx].metric(mk, f"{mv['end']:,.2f}", f"{mv['change_pct']:+.2f}% ({prior_audit.get('origin_date')[5:]}→{prior_audit.get('target_date')[5:]})")
+
+            q_col1, q_col2 = st.columns(2)
+            with q_col1:
+                st.info(f"**1. Why did the app predict {prior_audit.get('predicted_level'):,} ({prior_audit.get('predicted_pct'):+.2f}%)?**\n\n{why_data.get('q1_why_predicted')}")
+            with q_col2:
+                q2_txt = why_data.get("q2_why_actual_differed", "")
+                st.warning(f"**2. Why did the actual market value differ ({prior_audit.get('actual_close'):,.2f}, {prior_audit.get('actual_pct'):+.2f}%)?**\n\n{q2_txt}")
+
+            st.success(f"**3. Does this mismatch impact the next future prediction (Cycle {active_cycle_num})?**\n\n{why_data.get('q3_impact_on_next_prediction')}")
+
+            v_news = why_data.get("verified_news", [])
+            if v_news:
+                with st.expander("📰 Verified Market News Headlines Fetched During Audit", expanded=False):
+                    for item in v_news:
+                        st.markdown(f"- **[{item['title']}]({item['link']})** — *{item['source']}* (`{item['pub_date']}`)")
+        else:
+            reasoning_html = prior_audit.get("market_reasoning", "").replace("\n", "<br><br>")
+            box_color = "#27ae60" if dir_hit else "#d35400"
+            box_bg = "rgba(39, 174, 96, 0.08)" if dir_hit else "rgba(243, 156, 18, 0.10)"
+            st.markdown(f"""
+            <div style="background-color: {box_bg}; border-left: 5px solid {box_color}; padding: 16px 20px; border-radius: 6px; margin-top: 10px; margin-bottom: 25px;">
+                <div style="font-size: 16px; font-weight: bold; color: {box_color}; margin-bottom: 8px;">🧠 Macro & Quantitative Forensic Reasoning</div>
+                <div style="font-size: 14px; line-height: 1.7; color: inherit;">
+                    {reasoning_html}
+                </div>
             </div>
-        </div>
-        """, unsafe_allow_html=True)
+            """, unsafe_allow_html=True)
         st.markdown("---")
 
     st.subheader(f"🎯 Current Official Locked Forward Predictions (Cycle {active_cycle_num}: {anchor_date_str} to {target_date_str})")

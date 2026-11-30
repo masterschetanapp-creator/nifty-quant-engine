@@ -210,6 +210,87 @@
     "performance_status": "Directional WIN; Upper-Tail Breakout (>P90) raised magnitude error from 1.27 pp to 9.43 pp",
     "nifty_gain_pct": "+11.64%",
     "gold_gain_pct": "-11.40%",
-    "market_reasoning": "1. DIRECTION & FORECAST VERDICT: In Cycle 133 (29-Oct to 27-Nov), the model classified Value Reversal & Dip-Buying Bias and forecasted a bullish rebound (+2.21% to 23,443). NIFTY 50 rallied +11.64% to 25,607.20 \u2014 a clear Directional WIN.\n2. WHY IT BROKE ABOVE THE 80% CEILING (UPPER-TAIL BREAKOUT): Actual close (25,607) exceeded the P90 ceiling (24,527) by +1,080 pts (9.43 pp magnitude gap). After heavy October selling, Foreign Institutional Investors (FIIs) abruptly turned aggressive net buyers, sparking a sharp short-covering squeeze across Banking, Auto, FMCG, and Pharma.\n3. MACRO CATALYSTS: A sharp decline in global crude oil prices eased domestic inflation fears while strengthening the Rupee, accelerating large-cap multiple expansion off October's oversold floor.\n4. CROSS-ASSET RETURN COMPARISON: Over the same cycle, NIFTY 50 gained +11.64% while safe-haven GOLDBEES fell -11.40% (Rs. 117.13 to Rs. 103.78), reflecting broad risk-on equity rotation."
+    "market_reasoning": "1. DIRECTION & FORECAST VERDICT: In Cycle 133 (29-Oct to 27-Nov), the model classified Value Reversal & Dip-Buying Bias and forecasted a bullish rebound (+2.21% to 23,443). NIFTY 50 rallied +11.64% to 25,607.20 \u2014 a clear Directional WIN.\n2. WHY IT BROKE ABOVE THE 80% CEILING (UPPER-TAIL BREAKOUT): Actual close (25,607) exceeded the P90 ceiling (24,527) by +1,080 pts (9.43 pp magnitude gap). After heavy October selling, Foreign Institutional Investors (FIIs) abruptly turned aggressive net buyers, sparking a sharp short-covering squeeze across Banking, Auto, FMCG, and Pharma.\n3. MACRO CATALYSTS: A sharp decline in global crude oil prices eased domestic inflation fears while strengthening the Rupee, accelerating large-cap multiple expansion off October's oversold floor.\n4. CROSS-ASSET RETURN COMPARISON: Over the same cycle, NIFTY 50 gained +11.64% while safe-haven GOLDBEES fell -11.40% (Rs. 117.13 to Rs. 103.78), reflecting broad risk-on equity rotation.",
+    "why_analysis": {
+      "mismatch_detected": true,
+      "mismatch_summary": "YES \u2014 Upper-Tail Breakout Mismatch (+1,080 pts above P90 ceiling; 9.43 pp gap)",
+      "q1_why_predicted": "On origin date 2026-10-29 (Close: 22,936.75), NIFTY had a 12-month drawdown of -12.88%, 120-day momentum of -5.13%, and 20-day momentum of +1.40%. This triggered the **Value Reversal & Bounce** regime (base monthly drift +1.95%, prior adaptive bias +0.1452 pp), projecting +2.21% (23,443) with an 80% statistical corridor of 22,263 to 24,527. The quantitative model is strictly causal (price & volatility only) and cannot foresee sudden exogenous macro shocks occurring after the anchor date.",
+      "q2_why_actual_differed": "NIFTY 50 actually closed at **25,607.20** (**+11.64%** vs predicted +2.21%). Intra-month range spanned **22,936.75** (2026-10-29) to **25,884.50** (2026-11-26), with strongest daily move +2.40% (2026-11-05) and weakest day -1.75% (2026-11-23). Verified cross-market catalysts (Yahoo Finance): **Bank Nifty** moved **+14.81%** (54,910 \u2192 63,041); **Nifty IT** moved **+2.80%**; **India VIX** ended at **16.55** (+9.46%); **Crude Oil (WTI)** moved **-18.55%** ($102.00 \u2192 $83.08); **USD/INR** moved **-2.90%** (95.21 \u2192 92.45, Rupee strengthened). Verified recent headlines: \"Stock Market Update 30 November 2026: Sensex, Nifty 50 Trade Higher After Market Opening - Kotak Neo\" (Kotak Neo) | \"Nifty outpaces Wall Street in Nov; experts see India outperforming in 2027 - Business Standard\" (Business Standard).",
+      "q3_impact_on_next_prediction": "1. **Adaptive Bias Adjustment:** The +9.43 pp error shifted `adaptive_bias` from +0.1452 pp to **+0.3309 pp** (change: +0.1857 pp using conservative learning rate \u03b3 = 0.02). Because the learning rate is kept small (2%), one outlier month nudges the next drift by only -0.1857 pp instead of overreacting.\n2. **Macro Regime Transition (YES \u2014 Major Impact):** The +11.64% move pushed NIFTY's 12M drawdown to -2.74%, causing the engine to transition from **Value Reversal & Bounce** \u2192 **Structural Expansion** for Cycle 134 (new 1M target: **25,848**, `+0.94%`; 80% range `24,500` to `27,110`).\n3. **6-Month Circuit Breaker Status:** Degradation counter is **1/6 months** (LOCKED \u2014 core model weights stay frozen unless errors worsen for 6 straight months).",
+      "verified_macro_drivers": {
+        "Bank Nifty": {
+          "symbol": "^NSEBANK",
+          "start": 54909.65,
+          "end": 63040.9,
+          "change_pct": 14.81
+        },
+        "Nifty IT": {
+          "symbol": "^CNXIT",
+          "start": 31866.4,
+          "end": 32758.1,
+          "change_pct": 2.8
+        },
+        "India VIX": {
+          "symbol": "^INDIAVIX",
+          "start": 15.12,
+          "end": 16.55,
+          "change_pct": 9.46
+        },
+        "Crude Oil (WTI)": {
+          "symbol": "CL=F",
+          "start": 102.0,
+          "end": 83.08,
+          "change_pct": -18.55
+        },
+        "USD/INR": {
+          "symbol": "INR=X",
+          "start": 95.21,
+          "end": 92.45,
+          "change_pct": -2.9
+        },
+        "US 10Y Yield": {
+          "symbol": "^TNX",
+          "start": 4.99,
+          "end": 4.94,
+          "change_pct": -1.06
+        },
+        "GOLDBEES": {
+          "symbol": "GOLDBEES.NS",
+          "start": 116.37,
+          "end": 103.78,
+          "change_pct": -10.82
+        }
+      },
+      "nifty_intra_month": {
+        "high": 25884.5,
+        "high_date": "2026-11-26",
+        "low": 22936.75,
+        "low_date": "2026-10-29",
+        "best_day_pct": 2.4,
+        "best_day_date": "2026-11-05",
+        "worst_day_pct": -1.75,
+        "worst_day_date": "2026-11-23"
+      },
+      "verified_news": [
+        {
+          "title": "Stock Market Update 30 November 2026: Sensex, Nifty 50 Trade Higher After Market Opening - Kotak Neo",
+          "source": "Kotak Neo",
+          "pub_date": "Mon, 30 Nov 2026 04:03:07 GMT",
+          "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOajJFdGhSYTBlNnRsVTN4eFVoLWdzQjMwaVBLUUpiWm0tNHVLbFpfTTViaWVxNUJHZUk1RjJPcEtqYk1Ub2psX0c2WF9rMmo3SHByVTZzWW1ZWnRDcGxPeDhaRjhRN091dk1PV20tSUJZRGpZYml2WVNvU1Eydlp3YVdjWTdYTmlVajBlUWtIMTdxcDNzeGxv?oc=5"
+        },
+        {
+          "title": "Nifty outpaces Wall Street in Nov; experts see India outperforming in 2027 - Business Standard",
+          "source": "Business Standard",
+          "pub_date": "Mon, 30 Nov 2026 03:37:34 GMT",
+          "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQcjJ6NkVrYVVtbXZhbm1HX2Mxc21ZUVFEZkdRR0NYQmpOZl9XWlpxaDBtdFgtNlVXODYxQnVGQTRVTVNkNWtlZ25vWjRkOE1XREJjRDFEcUdLR0IyTXdhcnV1T0xQM2w4VE96M3JlU05Hd3BqN2J2NHMtckpqSmRTdFczUEc0ekVVRlBCOWhWdkVJV0tJQVZ4cG9NdVNRTXo3NjhmLWdMekM1NHZkRkVEanM4blQzeUdkT2FiaHVSU3VRLVctWnRoSTJEcGZOLUs3cUpFd1FSb9IB3AFBVV95cUxNV2NKN3J1SFdfNDRWTm5mc3R1Mm5HTVhadmdzZzVuTlgzQnJLRW1jUkpHSGpBOG1ZUHliSDB6ZVNwWnkxZmtHazlVWVNzLTNwRU5WVGQ0cWFxZXRPSkY1aWhUS2VRblZlVzhYMGlFMTJ3bTJFemZheG9jaDJwM0RHWDdFSFZ2Y2gzMVI3VHFEUktTUlZXX2JMX20wOWN6Nl82bGNpTFdoR0JRaHEybGRwQXVtcnRxMG9aUGd2b2pVSkQ3MEVXNGU4UXRHVWw5Zld6OTNsMm5pYlV0REE4?oc=5"
+        },
+        {
+          "title": "Indian Stocks Open Higher as Nifty, Sensex Gain Amid Rising Oil Prices - Investing.com India",
+          "source": "Investing.com India",
+          "pub_date": "Mon, 30 Nov 2026 03:58:36 GMT",
+          "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQN2lzd05GMmppd3hIc2NMRXlVMTgxZnAzVTRqWmR3WUhWNlo1TTlDVEVDRUhac3VwdWItSUgxSVRtNVpPalB0WUVtellyNDlwZUlQY1VzWnppTWE1czdHNFUwR0FfSXRobW5RS3RoWlhONUxCX09hVU9SSWU4cXJOT3liRVM1U2swX25VemNra0pMZzJiaERwRm5NVG91N0VJcnRmY2hSWlNxXzhmcHppRWdTaFowTmJtWEV4NnQtNFdRT1U?oc=5"
+        }
+      ]
+    }
   }
 }
