@@ -355,8 +355,17 @@ for t in range(H_6M):
     I_t = (r_t < 0).astype(float)
     h = om + (a + g * I_t) * (r_t ** 2) + b * h
 
-drift_adapted = cone_drift_ann - (params.get("adaptive_bias", 0.0) / 100.0)
-cum = (R / 100.0).cumsum(axis=1) + (drift_adapted / TD) * np.arange(1, H_6M + 1)
+raw_cum = (R / 100.0).cumsum(axis=1)
+raw_cum_centered = raw_cum - np.median(raw_cum, axis=0)
+log_1m_locked = float(np.log(max(0.5, 1.0 + n_1m["predicted_pct"] / 100.0)))
+log_3m_locked = float(np.log(max(0.5, 1.0 + n_3m["predicted_pct"] / 100.0)))
+log_6m_locked = float(np.log(max(0.5, 1.0 + n_6m["predicted_pct"] / 100.0)))
+median_curve = np.interp(
+    np.arange(1, H_6M + 1),
+    [0, H_1M, H_3M, H_6M],
+    [0.0, log_1m_locked, log_3m_locked, log_6m_locked],
+)
+cum = raw_cum_centered + median_curve
 
 # Monthly Action Compass Determination
 if "Value Reversal" in regime:
@@ -539,7 +548,7 @@ with tab0:
                 "Estimated Gains": f"₹{gains:,.0f}",
                 "Total Wealth Value": f"₹{fv:,.0f}"
             })
-        st.dataframe(pd.DataFrame(fv_data), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(fv_data), hide_index=True, width="stretch")
         st.caption(f"💡 *With smart dual-asset rotation (buying dips in Nifty and pivoting to Gold during bubbles), ₹1,000/month historically compounded to ₹{dual_wealth/100000:.2f} Lakhs over {total_months} months.*")
 
     st.markdown("---")
@@ -794,7 +803,7 @@ with tab3:
                 | **`Regime`** | The mood/weather of the market that month. | 🟢 Value Reversal (Dip buy), 🔵 Expansion (Calm bull), 🟠 Pullback, 🔴 Trap (Danger) |
                 | **`Adaptive_Bias_pp`** | **The AI's Memory:** The self-correction adjustment from past mistakes. | `-0.25 pp` (AI slightly lowered its next guess because previous month was too high) |
                 """)
-            st.dataframe(df_wf.iloc[::-1], hide_index=True, use_container_width=True)
+            st.dataframe(df_wf.iloc[::-1], hide_index=True, width="stretch")
 
     elif "GOLD" in view_mode:
         if df_gwf is not None:
@@ -830,7 +839,7 @@ with tab3:
                 * **Predicted_% vs Actual_%:** Expected 30-day percentage move vs what Gold actually did.
                 * **Direction_Hit:** `YES` whenever the model correctly anticipated whether Gold would rise or fall over the 30-day cycle.
                 """)
-            st.dataframe(df_gwf.iloc[::-1], hide_index=True, use_container_width=True)
+            st.dataframe(df_gwf.iloc[::-1], hide_index=True, width="stretch")
 
     else:
         if df_dual is not None:
@@ -847,7 +856,7 @@ with tab3:
                 * **The Defense:** Whenever NIFTY entered dangerous overbought bubbles or distribution traps, the model pivoted the ₹1,000 into **GOLDBEES** ({gold_alloc_months} months).
                 * **The Result:** The investor avoided catastrophic drawdowns during stock market crashes, accumulated gold before massive bull runs, and ended with **₹{dual_wealth:,.0f}** instead of ₹{pure_nifty_val:,.0f} (+₹{dual_boost_val:,.0f} higher net profit)!
                 """)
-            st.dataframe(df_dual.iloc[::-1], hide_index=True, use_container_width=True)
+            st.dataframe(df_dual.iloc[::-1], hide_index=True, width="stretch")
 
 with tab4:
     st.subheader("🏆 Monthly Sector Rotation Strategy")
@@ -858,4 +867,4 @@ with tab4:
         {"Sector": "Nifty IT", "Stance": "🔴 Underweight", "6-Month Target": "-2% to +3%", "Driver": "US macro beta (Mb); corporate IT budget cuts"},
         {"Sector": "Nifty FMCG", "Stance": "🔴 Underweight", "6-Month Target": "-4% to -6%", "Driver": "Unfavorable Equity Risk Spread (Si < 0) vs bond yields"}
     ])
-    st.dataframe(sec_df, hide_index=True, use_container_width=True)
+    st.dataframe(sec_df, hide_index=True, width="stretch")

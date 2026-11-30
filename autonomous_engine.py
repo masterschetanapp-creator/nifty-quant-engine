@@ -123,22 +123,29 @@ def save_ledger(ledger):
         json.dump(ledger, f, indent=2)
 
 
-def classify_nifty_regime(close_arr):
-    """Classify current NIFTY 50 macro regime and return (regime_label, short_label, drift_ann, vol_anchor, dd252, mom120, mom20)."""
+def classify_nifty_regime(close_arr, params=None):
+    """Classify current NIFTY 50 macro regime using calibrated parameters from model_ledger.json."""
+    p = params or {}
+    th_rev = float(p.get("th_value_reversal", -8.26))
+    th_trap = float(p.get("th_valuation_trap", 18.91))
+    d_rev = float(p.get("drift_reversal_pct", 1.952))
+    d_trap = float(p.get("drift_trap_pct", -0.784))
+    d_exp = float(p.get("drift_expansion_pct", 0.770))
+
     latest = float(close_arr[-1])
     dd252 = float((latest / np.max(close_arr[-252:]) - 1.0) * 100.0)
     mom120 = float((latest / close_arr[-120] - 1.0) * 100.0)
     mom20 = float((latest / close_arr[-20] - 1.0) * 100.0)
     sma50 = float(close_arr[-50:].mean())
 
-    if dd252 < -8.26:
-        return ("Value Reversal & Asymmetric Bounce (Bullish Dip-Buying Bias)", "Value Reversal & Bounce", 0.2342, 15.0, dd252, mom120, mom20)
-    elif mom120 > 18.91 and dd252 > -3.0:
-        return ("Valuation Trap & Overbought Snapback (Correction Risk)", "Valuation Trap", -0.0941, 16.0, dd252, mom120, mom20)
+    if dd252 < th_rev:
+        return ("Value Reversal & Asymmetric Bounce (Bullish Dip-Buying Bias)", "Value Reversal & Bounce", d_rev, 15.0, dd252, mom120, mom20)
+    elif mom120 > th_trap and dd252 > -3.0:
+        return ("Valuation Trap & Overbought Snapback (Correction Risk)", "Valuation Trap", d_trap, 16.0, dd252, mom120, mom20)
     elif latest < sma50 and mom20 < -1.0:
-        return ("Tactical Pullback & Distribution", "Tactical Pullback", -0.060, 15.2, dd252, mom120, mom20)
+        return ("Tactical Pullback & Distribution", "Tactical Pullback", -0.50, 15.2, dd252, mom120, mom20)
     else:
-        return ("Structural Expansion & SIP Floor", "Structural Expansion & SIP Floor", 0.0924, 13.8, dd252, mom120, mom20)
+        return ("Structural Expansion & SIP Floor", "Structural Expansion & SIP Floor", d_exp, 13.8, dd252, mom120, mom20)
 
 
 def compute_gold_forecast(g_close_arr, g_params):
@@ -506,8 +513,16 @@ def run_autonomous_cycle():
         g_hit_rate = 60.3
 
     # 3. ENHANCED 4-TIER REGIME CLASSIFICATION (NIFTY) + GOLD REGIME
-    regime, short_reg, drift_ann, vol_anchor, dd252, mom120, mom20 = classify_nifty_regime(close)
-    drift_ann_adapted = drift_ann - (params["adaptive_bias"] / 100.0)
+    regime, short_reg, base_m_pct, vol_anchor, dd252, mom120, mom20 = classify_nifty_regime(close, params)
+    w20 = float(params.get("w20_momentum", 0.2998))
+    w120 = float(params.get("w120_momentum", 0.0109))
+    w_dd = float(params.get("w_dd_mean_reversion", -0.0700))
+    m_bias = float(params.get("adaptive_bias", 0.0))
+
+    # Exact 1,000-trial calibrated Champion monthly return formula (with momentum tilts & monthly adaptive bias)
+    champ_1m_pct = base_m_pct + w20 * (mom20 * 0.1) + w120 * (mom120 * 0.05) + w_dd * (dd252 * 0.05) - m_bias
+    log_target_1m = float(np.log(max(0.5, 1.0 + champ_1m_pct / 100.0)))
+    log_base_1m = float(np.log(max(0.5, 1.0 + (base_m_pct - m_bias) / 100.0)))
 
     # 4. GJR-GARCH & 50,000 PATH FHS SIMULATION (NIFTY)
     ret = np.diff(np.log(close))
@@ -532,7 +547,16 @@ def run_autonomous_cycle():
         I_t = (r_t < 0).astype(float)
         h = om + (a + g * I_t) * (r_t ** 2) + b * h
 
-    cum = (R / 100.0).cumsum(axis=1) + (drift_ann_adapted / TD) * np.arange(1, H_6M + 1)
+    raw_cum = (R / 100.0).cumsum(axis=1)
+    # Remove GJR-GARCH empirical median skew so the simulated P50 aligns cleanly with the calibrated Champion drift
+    raw_cum_centered = raw_cum - np.median(raw_cum, axis=0)
+
+    daily_drifts = np.empty(H_6M)
+    for t in range(H_6M):
+        w_t = 1.0 if t < H_1M else float(np.exp(-(t - H_1M + 1) / 21.0))
+        daily_drifts[t] = (w_t * log_target_1m + (1.0 - w_t) * log_base_1m) / H_1M
+
+    cum = raw_cum_centered + np.cumsum(daily_drifts)
 
     def compute_horizon(h_days):
         ret_pct = (np.exp(cum[:, h_days - 1]) - 1.0) * 100.0
