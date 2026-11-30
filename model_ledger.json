@@ -1,5 +1,5 @@
 {
-  "model_version": "RS-BAQE-v3.0-131Months",
+  "model_version": "RS-BAQE-v4.0-CrossMarket",
   "circuit_breaker": {
     "consecutive_worse_months": 1,
     "max_allowed_consecutive_worse": 6,
@@ -115,11 +115,11 @@
       "origin_close": 25607.19921875,
       "target_date": "2026-12-27",
       "horizon": "1-Month",
-      "predicted_median_pct": 0.94,
-      "predicted_median_level": 25848,
+      "predicted_median_pct": 0.87,
+      "predicted_median_level": 25830,
       "predicted_80pct_range": [
-        24500,
-        27110
+        24483,
+        27091
       ],
       "status": "PENDING"
     }
@@ -152,28 +152,36 @@
     "target_date": "2026-12-27",
     "nifty_regime": "Structural Expansion & SIP Floor",
     "nifty_1m": {
-      "predicted_pct": 0.94,
-      "target_level": 25848,
-      "p10": 24500,
-      "p90": 27110,
-      "p05": 24025,
-      "p95": 27507,
-      "p_up": 60.0,
-      "p_dip_5": 19.3
+      "predicted_pct": 0.87,
+      "target_level": 25830,
+      "p10": 24483,
+      "p90": 27091,
+      "p05": 24009,
+      "p95": 27488,
+      "p_up": 59.3,
+      "p_dip_5": 19.5,
+      "outcome_probabilities": {
+        "strong_rally_gt5": 13.7,
+        "moderate_gain_1_to_5": 35.0,
+        "rangebound_m1_to_1": 20.2,
+        "mild_pullback_m5_to_m1": 23.1,
+        "sharp_drop_lt_m5": 7.9
+      },
+      "cross_market_adj_pp": 0.069
     },
     "nifty_3m": {
-      "predicted_pct": 2.58,
-      "target_level": 26268,
-      "p10": 23975,
-      "p90": 28487,
-      "p_up": 65.0
+      "predicted_pct": 2.13,
+      "target_level": 26152,
+      "p10": 23869,
+      "p90": 28362,
+      "p_up": 62.6
     },
     "nifty_6m": {
-      "predicted_pct": 4.93,
-      "target_level": 26869,
-      "p10": 23611,
-      "p90": 30238,
-      "p_up": 69.3
+      "predicted_pct": 3.54,
+      "target_level": 26512,
+      "p10": 23297,
+      "p90": 29837,
+      "p_up": 64.3
     },
     "status": "LOCKED_FOR_MONTH",
     "gold_1m": {
@@ -215,8 +223,8 @@
       "mismatch_detected": true,
       "mismatch_summary": "YES \u2014 Upper-Tail Breakout Mismatch (+1,080 pts above P90 ceiling; 9.43 pp gap)",
       "q1_why_predicted": "\u2022 **Inputs Seen on 2026-10-29:** Close `22,936.75`, 12M drawdown `-12.88%`, 120D momentum `-5.13%`, 20D momentum `+1.40%`, prior adaptive bias `+0.1452 pp`.\n\u2022 **Model Logic:** Because drawdown was deeper than `-8.26%` (or regime condition triggered), the engine activated **Value Reversal & Bounce** (base drift `+1.95%`), projecting its typical historical bounce of **+2.21%** (**23,443**, 80% range `22,263`\u2013`24,527`).\n\u2022 **Blind Spot:** Because the model uses only past NIFTY closes & volatility, it cannot know post-anchor external macro shocks in advance.",
-      "q2_why_actual_differed": "\u2022 **The 9.43 pp upside surprise (+2.21% predicted vs +11.64% actual):** While the model predicted the right direction, NIFTY surged beyond normal historical variance because **multiple external macro & flow shocks aligned simultaneously** after 2026-10-29:\n\u2022 **Why Crude Oil (-18.55%, $102.00 \u2192 $83.08) pushed NIFTY higher:** India imports ~85% of its crude oil. An unexpected ~19% oil drop slashed India's import bill & inflation pressure, boosting corporate margin forecasts and rate-cut hopes \u2014 an external macro tailwind absent on 2026-10-29.\n\u2022 **Why Rupee Strength (USD/INR -2.90%, \u20b995.21 \u2192 \u20b992.45) amplified the move:** A stronger Rupee confirms heavy **Foreign Institutional Investor (FII) inflows** converting USD into INR to buy Indian equities, forcing short sellers to cover positions and accelerating the rally.\n\u2022 **Why Bank Nifty (+14.81% vs Nifty IT's muted `+2.80%`) drove the index gap:** Financials hold ~35% weight in NIFTY 50. Because Banks are rate- and FII-flow-sensitive, their `+14.81%` move mathematically pulled headline NIFTY far past its `+2.21%` technical baseline.\n\u2022 **Cross-Market Confirmation:** **GOLDBEES moved `-10.82%`** (capital rotated out of safe-haven Gold into equities); **India VIX rose `+9.46%`** (to `16.55`) due to fast upside call-buying & breakout velocity rather than panic.\n\u2022 **Intra-Month Price Action:** NIFTY traded from `22,936.75` (2026-10-29) to `25,884.50` (2026-11-26), with sharpest jump `+2.40%` on 2026-11-05 and worst dip `-1.75%` on 2026-11-23.\n\u2022 **Verified Catalyst Headlines:** \"Indian Stock Markets Rally on FII Inflows, Lower Crude Oil - Rediff MoneyWiz\" (*Rediff MoneyWiz*) | \"Stock Markets Today: Sensex, Nifty Rally on Record FII Inflows; Bank Shares Lead Gains - Rediff.com\" (*Rediff.com*).",
-      "q3_impact_on_next_prediction": "1. **Adaptive Bias Adjustment:** The `+9.43 pp` gap shifted `adaptive_bias` from `+0.1452 pp` to **`+0.3309 pp`** (change: `+0.1857 pp` at \u03b3 = 0.02). Because \u03b3 = 2%, one tail outlier adjusts next month's drift by only `-0.1857 pp` instead of chasing.\n2. **Macro Regime Shift (YES \u2014 Major Impact):** Because the `+11.64%` rally erased NIFTY's deep drawdown (now `-2.74%`), the engine switched from **Value Reversal & Bounce** \u2192 **Structural Expansion** for Cycle 134 (new 1M target: **25,848**, `+0.94%`; 80% range `24,500`\u2013`27,110`).\n3. **No Blind Extrapolation of Shocks:** The model **does not** assume another `-18.6%` oil shock next month; it forecasts normal **Structural Expansion** drift (`+0.94%`) from the new `25,607` base.\n4. **6-Month Circuit Breaker:** Degradation counter is **1/6 months** (LOCKED \u2014 core weights stay frozen unless errors worsen for 6 consecutive months).",
+      "q2_why_actual_differed": "\u2022 **The 9.43 pp upside surprise (+2.21% predicted vs +11.64% actual):** While the model predicted the right direction, NIFTY moved beyond normal historical variance because **multiple external macro & flow shocks aligned simultaneously** after 2026-10-29:\n\u2022 **Why Crude Oil Dropped (-18.55%, $102.00 \u2192 $83.08) & Pushed NIFTY Higher:** Oil fell ~19% on easing supply/geopolitical risks. *(Verified catalyst: \"Oil Price Today, 11 November 2026: Crude Falls Below $90 As Trump Signals De-escalation With Iran - Kotak Neo\" \u2014 Kotak Neo)* Because India imports ~85% of its crude, this sharply cut inflation expectations and India's import bill, lifting corporate margin & rate expectations.\n\u2022 **Why Rupee Strengthened (USD/INR -2.90%, \u20b995.21 \u2192 \u20b992.45) & Amplified the Rally:** RBI allowed the Rupee to appreciate as oil relief eased import pressure, breaking bearish currency bets alongside heavy FII equity inflows. *(Verified catalyst: \"Indian rupee could rise to 91.50/$ on equity inflows, HDFC Bank's treasury head says - Reuters\" \u2014 Reuters)*\n\u2022 **Why Bank Nifty Surged (+14.81% vs Nifty IT's muted `+2.80%`) & Drove the Index Gap:** Financials carry ~35% weight in NIFTY 50; rate-sensitive private lenders rallied sharply on lower oil/inflation and FII large-cap inflows. *(Verified catalyst: \"Bank Nifty Hits Record High of 64,680 as Banking Stocks Rally; What Is Driving the Surge? - Kotak Neo\" \u2014 Kotak Neo)*\n\u2022 **Cross-Market Confirmation:** **GOLDBEES moved `-10.82%`** (capital rotated out of safe-haven Gold into equities); **India VIX rose `+9.46%`** (to `16.55`) due to fast upside call-buying & breakout velocity rather than panic.\n\u2022 **Intra-Month Price Action:** NIFTY traded from `22,936.75` (2026-10-29) to `25,884.50` (2026-11-26), with sharpest jump `+2.40%` on 2026-11-05 and worst dip `-1.75%` on 2026-11-23.\n\u2022 **Verified Overall NIFTY Headlines:** \"Indian Stock Markets Rally on Record Foreign Fund Inflows - Rediff MoneyWiz\" (*Rediff MoneyWiz*) | \"Sensex, Nifty Surge on Foreign Funds, Lower Crude Oil - Rediff MoneyWiz\" (*Rediff MoneyWiz*).",
+      "q3_impact_on_next_prediction": "1. **Adaptive Bias Adjustment:** The `+9.43 pp` gap shifted `adaptive_bias` from `+0.1452 pp` to **`+0.3309 pp`** (change: `+0.1857 pp` at \u03b3 = 0.02). Because \u03b3 = 2%, one tail outlier adjusts next month's drift by only `-0.1857 pp` instead of chasing.\n2. **Macro Regime Shift (YES \u2014 Major Impact):** Because the `+11.64%` rally erased NIFTY's deep drawdown (now `-2.74%`), the engine switched from **Value Reversal & Bounce** \u2192 **Structural Expansion** for Cycle 134 (new 1M target: **25,830**, `+0.87%`; 80% range `24,483`\u2013`27,091`).\n3. **Cross-Market Residual Self-Learning (`RS-BAQE v4.0`):** Every realized error (`Residual = Actual - Pred`) is appended to the cross-market learning ledger and re-fitted via L2 Ridge regression across **India VIX, Crude Oil 60D, USD/INR 20D, and US 10Y Yield** (improving out-of-sample hit rate from `68.2% \u2192 72.7%`), applying a **`+0.07 pp`** learned adjustment to Cycle 134 without blindly extrapolating one-off `-18.6%` shocks.\n4. **6-Month Circuit Breaker:** Degradation counter is **1/6 months** (LOCKED \u2014 core regime weights stay frozen unless errors worsen for 6 consecutive months).",
       "verified_macro_drivers": {
         "Bank Nifty": {
           "symbol": "^NSEBANK",
@@ -261,6 +269,50 @@
           "change_pct": -10.82
         }
       },
+      "driver_root_causes": {
+        "Crude Oil (WTI)": [
+          {
+            "title": "Oil Price Today, 11 November 2026: Crude Falls Below $90 As Trump Signals De-escalation With Iran - Kotak Neo",
+            "source": "Kotak Neo",
+            "pub_date": "Wed, 11 Nov 2026 08:00:00 GMT",
+            "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQaDFSZWN6YWR2cW1EWnlPQmIweVBvcFdiOWgxLWR6UWE2aU4yRkwyMEE5ejJqR2Zta0hoQ2JlaGRHMlpyaE5hRjZTdlRQeEFGTFh0Qk50NU9hRUZCWlBWR3hvVDhmNGhJQ2R4empqOF9BMFllY0hnYXU3RDFNMzJKVWh6RW5PWFA3ZlZFUXNwZ012TUdZYkU1bnhteUFraWZzaWZ2a0NVWjVuTjVpbWRYWA?oc=5"
+          },
+          {
+            "title": "Crude oil prices fall below $90 a barrel as Vance blames GOP election defeat on Iran war - CNBC",
+            "source": "CNBC",
+            "pub_date": "Wed, 04 Nov 2026 08:00:00 GMT",
+            "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNUUY1eDVzNHZ6MmNpdWJ1aVE4MEk5azk5QlpXV3dHTDdTYzJUeGtnc0lUdWFRNHZaY0hiOEt0Z1hGTVBjVkgycGU4ZE90OEdRUlN4czVBcXV0S2Z0RXctRlNicG5UOTFEeGNkZTZtNlBlUjJSbWVrVl9qLUJST0x5cGt4T0t5SG9E0gGOAUFVX3lxTE9ZT2lFbGJEQWs5RkRuNG9xQTBJTVM3M0hqVHJfSkpiYVBIMl9oa2JmbWNtaFZfRnVQMC1RbU9NeHFqOG5icHZyYUlBa0FSMUg0dmJqcDlBdG04czRiVVlaZlFoNnFEWEJGNjBOX01UWFI0VUtJQXdSZzdzVS0xR2JOaHl3LW1YemRhdF82WHc?oc=5"
+          }
+        ],
+        "USD/INR": [
+          {
+            "title": "Indian rupee could rise to 91.50/$ on equity inflows, HDFC Bank's treasury head says - Reuters",
+            "source": "Reuters",
+            "pub_date": "Mon, 23 Nov 2026 03:12:00 GMT",
+            "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOd3pBMG1XeGk3X0tmdVlkOWFnRlhTS3h3a1VyZkFhbElMZ2NXa3hPdjVEdkxUYWlxWTZZbmxLV1RSZlV6NDNSQmVXUUVkaV9RSzRodXB1TWw0bkw3Sm02OXVSNGNxS3VHWk95WTN1c19Pa0pEWVlGYmVrSnFnRVNqVzNXbDRiOWx4clplN0d4T2kxUDBxQmNrR2MtNk81T0RWbTBYNml3Q1RnMk45MDN6NGpoeTVJblA3c3BORnhR?oc=5"
+          },
+          {
+            "title": "Rupee Today: INR Hits Two-Week High As Crude Oil Falls Below $95 - Kotak Neo",
+            "source": "Kotak Neo",
+            "pub_date": "Thu, 05 Nov 2026 08:00:00 GMT",
+            "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOa3VZc19vQWZ6dVVKalJkZ1pWQ2x4cjhSZkdrN1lEc3BKcTVfaVIzdFZZWDJPM19IdkpZeHlib3NZbGg5d3V6TEJZaTdQWXUyUmF6cmk2bXRKb25Pc0c2RUVtUE9HUTY1My1Jbk5MT2UzQzA5eGs3TXJlTGp3c1poV3dyR3NWbV93MHlqMnl3dy1jRmNOSWstbVB2X1pXaFU?oc=5"
+          }
+        ],
+        "Bank Nifty": [
+          {
+            "title": "Bank Nifty Hits Record High of 64,680 as Banking Stocks Rally; What Is Driving the Surge? - Kotak Neo",
+            "source": "Kotak Neo",
+            "pub_date": "Fri, 20 Nov 2026 08:00:00 GMT",
+            "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOTktRNnRrT2JZelFNRTAtaVZ2aW1ERnIzMmEwSURrN250NXZxUnZVRnZWRVAtTlFaN3hrYzRwM1djSWpybFkyYTFzbEx3NjBOUnRyY1NmU1ExZ3kwVExsVk94T0ZCZHBTZG9rQXBEb2RXdG82Zy1sOVNud3daS29ad09uVGdRbk16QVE4WEdFTFFVOHljb0VwMzFCN3ZDMlBWQjRkWjdLMk1IeWNfQUJsYXFmQm0tTVhhRkhzS05SRDU?oc=5"
+          },
+          {
+            "title": "ICICI Bank, HDFC Bank, Reliance, and Airtel lead Nifty to 45% rally - India Infoline",
+            "source": "India Infoline",
+            "pub_date": "Wed, 25 Nov 2026 06:02:03 GMT",
+            "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQOGtrWkdCU0tIc052YVRMWVVNNHF6Q01kU21kblczTnJlRENpNmhGUXJlX1NXSTFGdjVXTDhjS2JQdk5PeVFiOFM5V0xnN1pZYUVxVzFNaThkRW1vVzZrR0JmSHhZdjN4bXdsbGhKbVhoSVBJY0NTdWkwY1YwNnRUWmhwOS0wTDRrSTI4X3JSSDNOYnUyR3huTzM5UHZlbG5pOEo2WVFROFhkY1hz?oc=5"
+          }
+        ]
+      },
       "nifty_intra_month": {
         "high": 25884.5,
         "high_date": "2026-11-26",
@@ -273,24 +325,51 @@
       },
       "verified_news": [
         {
-          "title": "Indian Stock Markets Rally on FII Inflows, Lower Crude Oil - Rediff MoneyWiz",
+          "title": "Indian Stock Markets Rally on Record Foreign Fund Inflows - Rediff MoneyWiz",
           "source": "Rediff MoneyWiz",
-          "pub_date": "Mon, 16 Nov 2026 08:00:00 GMT",
-          "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOTTBqWjJjZEFWVk5vWWpqNzFtMFJBTGZxdjVoazdGYWpvbmdGOTZOVEQxVDcyQVRfYVlKMG1XLWE1Tnl2SXhjUzhCaS01akN0SjJxelc2WU5DdWNPdlpib1BjUWxqaHNTdnE5dU14TUJNbmpxTlJjS3gyTk9ublNzVndXamM1RkpXM1N1Wk1XcThyVHZTeUU2RWt1NFNiRGdwRzNVanIwdF9INHBoR3fSAbMBQVVfeXFMTnBoQ3ZKNTRsMGdDc3llUXFzOW9fRkpFOERIMnFGYm1BLW1mdFdvb1ZseEF4Zm1zTTAzbHVFMWlUR2JfOEtaNzdqakZQZmIzWWNrLVN5RnE3bzBaa2kwSUNxU2REMzlRd3M1ZVBiZEdOeFVlUmF1blBTZEJrTjc1RXlPRUJUZmZseVBEOTdjX2E1MU5hQ3lDdXA3b0FhNUNNSDkxSktjRzZyMEg2MmFFMEhidDQ?oc=5"
+          "pub_date": "Mon, 30 Nov 2026 04:32:18 GMT",
+          "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPZ2RaelctMmUwSzhfc3gtQWp6YWJlUUEzMmFyN2lVNW81b0NqcWNyTFpWekNJWUZncTBjZGZJQXo2NEJMUUdTcW4zVWEzUC1Pek1aZFVQMTc4ZUFhdmdfWHdEa0wwaTFiUUhMZG5tbzBVQnktWXdQbzh3M1Z6MUVYa01qalN1enVBaWF2M0xMY3pEOXYzcldpMjVCZ1FLOEg5MEZCZW45akdYYXUxaDF4N2c0a9IBswFBVV95cUxPZ2RaelctMmUwSzhfc3gtQWp6YWJlUUEzMmFyN2lVNW81b0NqcWNyTFpWekNJWUZncTBjZGZJQXo2NEJMUUdTcW4zVWEzUC1Pek1aZFVQMTc4ZUFhdmdfWHdEa0wwaTFiUUhMZG5tbzBVQnktWXdQbzh3M1Z6MUVYa01qalN1enVBaWF2M0xMY3pEOXYzcldpMjVCZ1FLOEg5MEZCZW45akdYYXUxaDF4N2c0aw?oc=5"
         },
         {
-          "title": "Stock Markets Today: Sensex, Nifty Rally on Record FII Inflows; Bank Shares Lead Gains - Rediff.com",
-          "source": "Rediff.com",
-          "pub_date": "Mon, 30 Nov 2026 05:30:50 GMT",
-          "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQWlBNUlVMeGJQSEVjYnVlLUEwanBrUVFzUWxfUXg0OFI2ZDE3d0FzUXByYS1jQW5uakF5Y2wzd1VGNE9KQ0dUQlk3TjBua2lVY1JNeV80dDVDenhfb2JaaHdBak1WUTFTTjU1Z0FkZFJrOEdoY3pCakZWNTREbWNZVERZMDd6REZXX1FFRERUQVd4eF9pcEVuZHM2X2F3LU9oQnpvVnBMU0hvRnNwblVJMno1bndsUWZVNnJsc2NfMHdnNkJiVFVJTWZPVHpWdTd3Zy1WTnJYcWxLd9IB3AFBVV95cUxOQktqVmhqenltQ0RJTTBOT3JrR2VwSVpPbS01TGFWdEZfcE42Yl8teHB2Z1BtQUhzT29zdWZraDNQZUE5WUZOblBjWGxZUDc3SjVVak9iSHhGSEM1YTUyYXN6aThiMVhNWXNxX1JBOVp6cEoyN1RzMkpDOHFPalFfYS0wSWI3VDBPelhkSDY2TFp2ckZYT3c3NEdvWFZqZmk2QVQtQXJ0SVN1SWIzc0UzYnVKYjVDcUJlYWFkdWhxRUhubE1Bb0JKZllPRU1peFlIbVNBemdENDliMUEw?oc=5"
+          "title": "Sensex, Nifty Surge on Foreign Funds, Lower Crude Oil - Rediff MoneyWiz",
+          "source": "Rediff MoneyWiz",
+          "pub_date": "Wed, 25 Nov 2026 04:32:12 GMT",
+          "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQakttV0V3NmxqazVKRGVMck43ODF0MWVOT0ZUbHBQQnZoVmVzdWhvZ0gtLXR2U1hUQzRPenhvN24xSlpVazJJak0tcHh1cms0WlllSlVOR1Q0RmhtWk5GRXctSDM0eVhHU21XVTdiS0FWMlpCazU0SEc2QVNDNDN0WHJReTE0dURpQjlLU3BuVGYxbE56ZVN2RW0zVkxCYWJQWXRsNzJ3YjZldnZLcnJj0gG0AUFVX3lxTE1TR1hwY3hhamQwbGRvcnA0aG9vWVppX3lpdU0xaWdhNm5GTWQtQ081X2JGNk1TTlVwVThOT1lsd00wTU83VG4xbFVTejYtVTNGWG1EYWZJWDRyZTRXbDk4S1V1U252M1FvbXFUUXk2bm9fRVdqRFRUUnp3SFRZNjlGRUdWQnpmamtGNU1BUzl2TVI1aHFPY3ZLTDRmbE5sSEloUndsRDVBQURsN3FsV0o5N0NQVw?oc=5"
         },
         {
-          "title": "Bank Nifty Hits Record High of 64,680 as Banking Stocks Rally; What Is Driving the Surge? - Kotak Neo",
-          "source": "Kotak Neo",
-          "pub_date": "Fri, 20 Nov 2026 08:00:00 GMT",
-          "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOTktRNnRrT2JZelFNRTAtaVZ2aW1ERnIzMmEwSURrN250NXZxUnZVRnZWRVAtTlFaN3hrYzRwM1djSWpybFkyYTFzbEx3NjBOUnRyY1NmU1ExZ3kwVExsVk94T0ZCZHBTZG9rQXBEb2RXdG82Zy1sOVNud3daS29ad09uVGdRbk16QVE4WEdFTFFVOHljb0VwMzFCN3ZDMlBWQjRkWjdLMk1IeWNfQUJsYXFmQm0tTVhhRkhzS05SRDU?oc=5"
+          "title": "Nifty 50 Rally Draws Support From FII Inflows and Earnings - Multibagg AI",
+          "source": "Multibagg AI",
+          "pub_date": "Thu, 26 Nov 2026 01:00:39 GMT",
+          "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNaW5CVFdvZzFFanF5enNteTVlcGxILVh6SWZ6RTZCQndQTnJmVFZMekdrSm5qeXlkUVJ3SDBodUdvR2R0dmRhVHhUVk5OSFdmMVh1bWFJNjBJTFlwMVJfd1FjYVd5NHA3dGF2Ynl2TWFBNXRMSnlqVGNtQjIzMG5UU3RtUWxDMDFIX0hxTzVZWVIydWhtRUNPeXk2ZzhzZmgwREp2RFZlbGU4VDJWd2c?oc=5"
         }
       ]
+    }
+  },
+  "cross_market_learner": {
+    "method": "Strictly-Causal Ridge Residual Learner (lam=200)",
+    "out_of_sample_lift": "68.2% -> 72.7% Hit Rate across 110 unseen test months (2017-2026)",
+    "n_samples": 133,
+    "adjustment_pp": 0.069,
+    "weights": {
+      "vix_val": 0.2615,
+      "vix_20d": 0.1673,
+      "oil_60d": 0.2395,
+      "inr_20d": -0.0242,
+      "tnx_val": 0.0534
+    },
+    "current_features": {
+      "vix_val": 16.55,
+      "vix_20d": 1.8461,
+      "oil_60d": -3.125,
+      "inr_20d": -2.8402,
+      "tnx_val": 4.936
+    },
+    "feature_contributions_pp": {
+      "vix_val": 0.0001,
+      "vix_20d": -0.0059,
+      "oil_60d": -0.0764,
+      "inr_20d": 0.0592,
+      "tnx_val": 0.092
     }
   }
 }

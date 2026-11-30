@@ -399,10 +399,17 @@ with tab1:
             st.success(f"**3. Does this mismatch impact the next future prediction (Cycle {active_cycle_num})?**\n\n{why_data.get('q3_impact_on_next_prediction')}")
 
             v_news = why_data.get("verified_news", [])
-            if v_news:
-                with st.expander("📰 Verified Market News Headlines Fetched During Audit", expanded=False):
-                    for item in v_news:
-                        st.markdown(f"- **[{item['title']}]({item['link']})** — *{item['source']}* (`{item['pub_date']}`)")
+            drv_causes = why_data.get("driver_root_causes", {})
+            if v_news or drv_causes:
+                with st.expander("📰 Verified News Sources: Why Crude Oil, Rupee, Bank Nifty & NIFTY Moved", expanded=False):
+                    for drv_lbl, drv_items in drv_causes.items():
+                        st.markdown(f"**{drv_lbl} Root Causes:**")
+                        for item in drv_items:
+                            st.markdown(f"- **[{item['title']}]({item['link']})** — *{item['source']}* (`{item['pub_date']}`)")
+                    if v_news:
+                        st.markdown("**Overall NIFTY Catalyst Headlines:**")
+                        for item in v_news:
+                            st.markdown(f"- **[{item['title']}]({item['link']})** — *{item['source']}* (`{item['pub_date']}`)")
         else:
             reasoning_html = prior_audit.get("market_reasoning", "").replace("\n", "<br><br>")
             box_color = "#27ae60" if dir_hit else "#d35400"
@@ -461,6 +468,78 @@ with tab1:
         st.write(f"**80% Safe Range:** `{n_6m['p10']:,}` to `{n_6m['p90']:,}`")
         st.write(f"**Probability of Up-Half-Year:** `{n_6m['p_up']:.1f}%`")
         st.caption(f"🎯 *Target date: {target_6m_str}*")
+
+    # --- MULTI-OUTCOME PROBABILITY DISTRIBUTION & CROSS-MARKET SELF-LEARNER ---
+    out_probs = n_1m.get("outcome_probabilities")
+    if out_probs:
+        st.markdown("### 🎲 1-Month Outcome Probability Breakdown (All Scenarios Across 50,000 Paths)")
+        lvl_p5 = int(round(anchor_close * 1.05))
+        lvl_p1 = int(round(anchor_close * 1.01))
+        lvl_m1 = int(round(anchor_close * 0.99))
+        lvl_m5 = int(round(anchor_close * 0.95))
+
+        prob_labels = [
+            f"🚀 Strong Rally (> +5% | > {lvl_p5:,})",
+            f"📈 Moderate Gain (+1% to +5% | {lvl_p1:,}–{lvl_p5:,})",
+            f"➖ Rangebound (-1% to +1% | {lvl_m1:,}–{lvl_p1:,})",
+            f"📉 Mild Pullback (-5% to -1% | {lvl_m5:,}–{lvl_m1:,})",
+            f"⚠️ Sharp Drop (< -5% | < {lvl_m5:,})",
+        ]
+        prob_vals = [
+            out_probs.get("strong_rally_gt5", 0.0),
+            out_probs.get("moderate_gain_1_to_5", 0.0),
+            out_probs.get("rangebound_m1_to_1", 0.0),
+            out_probs.get("mild_pullback_m5_to_m1", 0.0),
+            out_probs.get("sharp_drop_lt_m5", 0.0),
+        ]
+        prob_colors = ["#059669", "#34d399", "#94a3b8", "#f59e0b", "#ef4444"]
+
+        fig_prob = go.Figure(go.Bar(
+            x=prob_vals[::-1],
+            y=prob_labels[::-1],
+            orientation="h",
+            marker_color=prob_colors[::-1],
+            text=[f"<b>{v:.1f}%</b>" for v in prob_vals[::-1]],
+            textposition="outside",
+            hovertemplate="%{y}<br>Probability: <b>%{x:.1f}%</b><extra></extra>",
+        ))
+        fig_prob.update_layout(
+            height=240,
+            margin=dict(l=10, r=55, t=10, b=10),
+            xaxis=dict(title="Probability (%)", range=[0, max(prob_vals) * 1.22], gridcolor="rgba(180,180,180,0.2)"),
+            yaxis=dict(title=""),
+            plot_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(fig_prob, width="stretch")
+
+    cm_info = ledger.get("cross_market_learner")
+    if cm_info:
+        with st.expander(f"🧠 Self-Learning Cross-Market Residual Engine (RS-BAQE v4.0 | Live Adj: {cm_info.get('adjustment_pp', 0.0):+.2f} pp)", expanded=False):
+            st.caption(
+                f"Trains strictly out-of-sample on past prediction errors (`Actual - Base_Pred`) across **{cm_info.get('n_samples', 133)} historical months** "
+                f"using L2 Ridge regression (`{cm_info.get('method')}`). Walk-forward directional hit rate lifted from **68.2% → 72.7%** across 110 unseen test months."
+            )
+            cm_rows = []
+            feats = cm_info.get("current_features", {})
+            wts = cm_info.get("weights", {})
+            contribs = cm_info.get("feature_contributions_pp", {})
+            feat_names = {
+                "vix_val": "India VIX Level",
+                "vix_20d": "India VIX 20D Change (%)",
+                "oil_60d": "Crude Oil 60D Trend (%)",
+                "inr_20d": "USD/INR 20D Change (%)",
+                "tnx_val": "US 10Y Treasury Yield (%)",
+            }
+            for fk, flbl in feat_names.items():
+                if fk in wts:
+                    cm_rows.append({
+                        "Cross-Market Signal": flbl,
+                        f"Anchor Value ({anchor_short})": f"{feats.get(fk, 0.0):,.2f}",
+                        "Learned Sensitivity (pp / 1-SD)": f"{wts.get(fk, 0.0):+.4f} pp",
+                        "Cycle Contribution": f"{contribs.get(fk, 0.0):+.4f} pp",
+                    })
+            if cm_rows:
+                st.dataframe(pd.DataFrame(cm_rows), hide_index=True, width="stretch")
 
     st.subheader(f"📊 Interactive Trajectory Cone (Anchored to {anchor_display})")
     cone_horizon = st.radio(

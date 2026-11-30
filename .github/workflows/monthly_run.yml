@@ -37,5 +37,5 @@ jobs:
         run: |
           git config --global user.name "Autonomous Quant Bot"
           git config --global user.email "bot@quant.local"
-          git add model_ledger.json Autopilot_Report_*.txt walkforward_131_months_master.csv walkforward_131_months_master.json walkforward_gold_131_months.csv walkforward_gold_131_months.json dual_asset_rotation_131_months.csv
+          git add model_ledger.json Autopilot_Report_*.txt walkforward_131_months_master.csv walkforward_131_months_master.json walkforward_gold_131_months.csv walkforward_gold_131_months.json dual_asset_rotation_131_months.csv cross_market_history.csv
           git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-audit and evolved forecast for $(date +'%Y-%m-%d')" && git push)
