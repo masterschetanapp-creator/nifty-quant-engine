@@ -131,3 +131,4 @@ Month,Origin_Date,Target_Date,Origin_Close,Actual_Close,Actual_%,Predicted_%,Pre
 130,2026-07-29,2026-08-28,116.85,130.85,11.98,0.82,117.81,11.16,11.16,YES,NO,110.3,125.32,Gold Value Dip Accumulation,0.475
 131,2026-08-28,2026-09-28,130.85,121.17,-7.4,0.25,131.17,-7.64,7.64,NO,NO,122.77,139.58,Gold Value Dip Accumulation,1.062
 132,2026-09-29,2026-10-29,121.17,117.13,-3.33,0.68,122.0,-4.01,4.01,NO,YES,114.21,129.78,Gold Value Dip Accumulation,0.5837
+133,2026-10-29,2026-11-27,117.13,103.78,-11.4,0.82,118.09,-12.22,12.22,NO,NO,110.5,125.8,Gold Value Dip Accumulation,-0.1196

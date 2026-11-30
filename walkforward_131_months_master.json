@@ -2374,5 +2374,23 @@
     "Upper_P90": 24389,
     "Regime": "Value Reversal & Bounce",
     "Adaptive_Bias_pp": 0.1452
+  },
+  {
+    "Month": 133,
+    "Origin_Date": "2026-10-29",
+    "Target_Date": "2026-11-27",
+    "Origin_Close": 22936.75,
+    "Actual_Close": 25607.2,
+    "Actual_%": 11.64,
+    "Predicted_%": 2.21,
+    "Predicted_Level": 23443,
+    "Error_pp": 9.43,
+    "Abs_Error_pp": 9.43,
+    "Direction_Hit": "YES",
+    "Inside_80%_Band": "NO",
+    "Lower_P10": 22263,
+    "Upper_P90": 24527,
+    "Regime": "Value Reversal & Bounce",
+    "Adaptive_Bias_pp": 0.3309
   }
 ]

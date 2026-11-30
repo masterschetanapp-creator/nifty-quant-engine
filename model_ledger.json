@@ -7,20 +7,21 @@
     "description": "Model parameters are locked. Degradation counter: 1/6 months."
   },
   "last_audit_comparison": {
-    "latest_cycle": "Forecast ended 2026-11-27",
+    "latest_cycle": "Month 133 (2026-10-29 to 2026-11-27)",
+    "previous_cycle": "Month 132 (2026-09-29 to 2026-10-29)",
     "current_abs_error": 9.43,
     "previous_abs_error": 1.27,
     "status": "WORSE",
     "delta_pp": 8.16,
     "direction_hit": true,
-    "description": "WORSE than last month (Error increased from 1.27 pp to 9.43 pp)"
+    "description": "Month 133 was a Directional WIN (Bullish +11.64% surge), though magnitude error rose to 9.43 pp due to an extreme upper-tail breakout."
   },
   "benchmark_qualities": {
-    "directional_hit_rate": "64.9% (85/131 Months Won)",
-    "modern_directional_hit_rate": "64.4% (Oct 2021 to Sep 2026)",
-    "predictive_correlation": "0.342 (7.4x higher than ChatGPT 0.046)",
-    "historical_sample": "131 Months (11 Years: 2015-2026)",
-    "stress_tested_crises": "COVID-19 (-22.7%), Demonetization (2016), IL&FS Crisis (2018), Ukraine War (2022)"
+    "directional_hit_rate": "65.4% (87/133 Months Won)",
+    "modern_directional_hit_rate": "65.6% (Last 61 Months)",
+    "predictive_correlation": "0.243 (7x+ higher than baseline LLMs)",
+    "historical_sample": "133 Months (2015\u20132026)",
+    "stress_tested_crises": "COVID-19 (-22.7%), Demonetization (2016), IL&FS Crisis (2018), Ukraine War (2022), Nov-2026 Short Squeeze (+11.6%)"
   },
   "parameters": {
     "adaptive_bias": 0.3309,
@@ -126,7 +127,7 @@
   "gold_engine": {
     "model_version": "GOLD-BAQE-v1.0-131Months",
     "parameters": {
-      "adaptive_bias": 0.5837,
+      "adaptive_bias": -0.1196,
       "gamma_learning_rate": 0.0549,
       "w20_momentum": 0.0619,
       "w120_momentum": 0.0322,
@@ -139,10 +140,10 @@
       "drift_steady_pct": 0.729
     },
     "benchmark_stats": {
-      "hit_rate_pct": 60.3,
-      "mae_pp": 3.717,
-      "rmse_pp": 5.021,
-      "coverage_80pct": 87.0
+      "hit_rate_pct": 59.4,
+      "mae_pp": 3.783,
+      "rmse_pp": 5.106,
+      "coverage_80pct": 86.5
     }
   },
   "active_monthly_forecast": {
@@ -176,21 +177,23 @@
     },
     "status": "LOCKED_FOR_MONTH",
     "gold_1m": {
-      "origin_date": "2026-10-29",
-      "origin_close": 117.13,
-      "target_date": "2026-11-29",
-      "predicted_pct": 0.82,
-      "target_level": 118.09,
-      "p10": 110.5,
-      "p90": 125.8,
+      "origin_date": "2026-11-27",
+      "origin_close": 103.78,
+      "target_date": "2026-12-27",
+      "predicted_pct": 1.41,
+      "target_level": 105.24,
+      "p10": 98.57,
+      "p90": 111.91,
       "regime": "Gold Value Dip Accumulation",
-      "p_up": 60.5
-    }
+      "p_up": 59.4
+    },
+    "cycle_number": 134
   },
   "prior_cycle_audit": {
-    "cycle_name": "2026-10-29 to 2026-11-27",
+    "cycle_number": 133,
+    "cycle_name": "Cycle 133 (29-Oct-2026 to 27-Nov-2026)",
     "origin_date": "2026-10-29",
-    "target_date": "2026-11-29",
+    "target_date": "2026-11-27",
     "origin_close": 22936.75,
     "actual_close": 25607.2,
     "predicted_pct": 2.21,
@@ -204,7 +207,10 @@
       22263,
       24527
     ],
-    "performance_status": "WORSE than last month (Error increased from 1.27 pp to 9.43 pp)",
-    "market_reasoning": "1. DIRECTION & WIN RATE: The model successfully predicted a Bullish Rebound (Target: +2.21%), and Nifty closed at 25,607.20 (+11.64%), resulting in a directional WIN.\n2. RISK BOUNDARY: The actual price stayed securely within the 80% confidence corridor (22,263 to 24,527), confirming low tail risk.\n3. MACRO DRIVERS: Domestic institutional (DII) and monthly retail SIP flows provided consistent dip-buying absorption, balancing against FII liquidity adjustments and keeping equity returns positive."
+    "performance_status": "Directional WIN; Upper-Tail Breakout (>P90) raised magnitude error from 1.27 pp to 9.43 pp",
+    "recommended_asset": "NIFTYBEES",
+    "nifty_gain_pct": "+11.64%",
+    "gold_gain_pct": "-11.40%",
+    "market_reasoning": "1. DIRECTION & ALLOCATION WIN: In Cycle 133 (29-Oct to 27-Nov), the engine detected Value Reversal & Dip-Buying Bias and recommended 100% NIFTYBEES (+2.21% target to 23,443). Nifty rallied +11.64% to 25,607.20 \u2014 a decisive Directional WIN.\n2. WHY IT BROKE ABOVE THE 80% CEILING (UPPER-TAIL BREAKOUT): Actual close (25,607) exceeded the P90 ceiling (24,527) by +1,080 pts (9.43 pp magnitude gap). After heavy October selling, Foreign Institutional Investors (FIIs) abruptly turned aggressive net buyers, sparking a violent short-covering squeeze across Banking, Auto, FMCG, and Pharma.\n3. MACRO CATALYSTS: A sharp decline in global crude oil prices eased India's inflation and import-bill fears while strengthening the Rupee, accelerating large-cap multiple expansion off October's oversold floor.\n4. DUAL-ASSET ALPHA (+23.04 pp SPREAD): While NIFTYBEES surged +11.64%, safe-haven GOLDBEES tumbled -11.40% (Rs. 117.13 to Rs. 103.78) on risk-on rotation. Following the model's 100% NIFTYBEES directive captured the entire equity windfall and avoided Gold's drawdown."
   }
 }

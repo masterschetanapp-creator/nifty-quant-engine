@@ -2374,5 +2374,23 @@
     "Upper_P90": 129.78,
     "Regime": "Gold Value Dip Accumulation",
     "Adaptive_Bias_pp": 0.5837
+  },
+  {
+    "Month": 133,
+    "Origin_Date": "2026-10-29",
+    "Target_Date": "2026-11-27",
+    "Origin_Close": 117.13,
+    "Actual_Close": 103.78,
+    "Actual_%": -11.4,
+    "Predicted_%": 0.82,
+    "Predicted_Level": 118.09,
+    "Error_pp": -12.22,
+    "Abs_Error_pp": 12.22,
+    "Direction_Hit": "NO",
+    "Inside_80%_Band": "NO",
+    "Lower_P10": 110.5,
+    "Upper_P90": 125.8,
+    "Regime": "Gold Value Dip Accumulation",
+    "Adaptive_Bias_pp": -0.1196
   }
 ]
