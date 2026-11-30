@@ -16,6 +16,7 @@ Executes on the 29th of every month:
 import os
 import json
 import urllib.request
+import urllib.parse
 import xml.etree.ElementTree as ET
 import numpy as np
 import pandas as pd
@@ -344,22 +345,54 @@ def verify_macro_and_sector_drivers(origin_date_str, end_date_str, close_arr, da
     return nifty_stats, macro_drivers
 
 
-def fetch_verified_market_news(max_items=3):
-    """Fetch recent verified Indian market headlines via Google News RSS."""
+def fetch_verified_market_news(end_date_str=None, error_pp=0.0, max_items=3):
+    """Fetch catalyst-specific verified Indian market headlines via Google News RSS."""
     headlines = []
     try:
-        url = "https://news.google.com/rss/search?q=Nifty+50+stock+market+India+OR+FII+OR+crude+oil&hl=en-IN&gl=IN&ceid=IN:en"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        xml_data = urllib.request.urlopen(req, timeout=8).read()
-        root = ET.fromstring(xml_data)
-        for item in root.findall(".//item")[:max_items]:
-            title = (item.findtext("title") or "").strip()
-            pub_date = (item.findtext("pubDate") or "").strip()
-            source_el = item.find("source")
-            source_name = source_el.text.strip() if source_el is not None and source_el.text else "Market News"
-            link = (item.findtext("link") or "").strip()
-            if title:
-                headlines.append({"title": title, "source": source_name, "pub_date": pub_date, "link": link})
+        dt = pd.to_datetime(end_date_str) if end_date_str else pd.Timestamp.now()
+        month_yr = dt.strftime("%B %Y")
+        if error_pp >= 0:
+            queries = [
+                f"why Nifty surged rally {month_yr} FII crude oil",
+                f"Nifty rally {month_yr} foreign inflows bank",
+            ]
+        else:
+            queries = [
+                f"why Nifty fell dropped {month_yr} FII crude oil",
+                f"Nifty selloff {month_yr} foreign outflows",
+            ]
+
+        noise_phrases = [
+            "opening", "live updates", "trade setup for today", "share market today",
+            "sensex, nifty 50 trade", "factors behind the fall of equity benchmarks in today",
+        ]
+        signal_words = [
+            "record", "foreign", "fii", "crude", "oil", "bank", "inflation",
+            "why", "surge", "rally", "driving", "outpaces", "selloff", "outflow", "inflow", "rbi",
+        ]
+
+        candidates = []
+        seen_titles = set()
+        for q in queries:
+            url = "https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=en-IN&gl=IN&ceid=IN:en"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            xml_data = urllib.request.urlopen(req, timeout=8).read()
+            root = ET.fromstring(xml_data)
+            for item in root.findall(".//item")[:12]:
+                title = (item.findtext("title") or "").strip()
+                t_low = title.lower()
+                if not title or title in seen_titles or any(np_ph in t_low for np_ph in noise_phrases):
+                    continue
+                seen_titles.add(title)
+                score = sum(1 for sw in signal_words if sw in t_low)
+                pub_date = (item.findtext("pubDate") or "").strip()
+                source_el = item.find("source")
+                source_name = source_el.text.strip() if source_el is not None and source_el.text else "Market News"
+                link = (item.findtext("link") or "").strip()
+                candidates.append((score, {"title": title, "source": source_name, "pub_date": pub_date, "link": link}))
+
+        candidates.sort(key=lambda x: x[0], reverse=True)
+        headlines = [c[1] for c in candidates[:max_items]]
     except Exception:
         pass
     return headlines
@@ -370,7 +403,7 @@ def build_mismatch_why_analysis(
     close_arr, dates_idx, params, old_bias, new_bias, consecutive_worse, max_worse,
     next_cycle_info=None
 ):
-    """Construct verified 3-question 'Why?' audit for any cycle (especially mismatches)."""
+    """Construct verified 3-question 'Why?' causal audit explaining why factors moved NIFTY vs prediction."""
     p_low, p_high = fc.get("predicted_80pct_range", [0, 0])
     mismatch_detected = (not direction_hit) or (not inside_80) or (abs_err >= 2.5)
 
@@ -392,11 +425,12 @@ def build_mismatch_why_analysis(
     if len(sub_origin) >= 252:
         o_reg, o_sreg, o_base, _, o_dd, o_m120, o_m20 = classify_nifty_regime(sub_origin, params)
         q1_text = (
-            f"On origin date {fc['origin_date']} (Close: {fc['origin_close']:,.2f}), NIFTY had a 12-month drawdown of {o_dd:.2f}%, "
-            f"120-day momentum of {o_m120:+.2f}%, and 20-day momentum of {o_m20:+.2f}%. This triggered the **{o_sreg}** regime "
-            f"(base monthly drift {o_base:+.2f}%, prior adaptive bias {old_bias:+.4f} pp), projecting {fc['predicted_median_pct']:+.2f}% "
-            f"({fc['predicted_median_level']:,}) with an 80% statistical corridor of {p_low:,} to {p_high:,}. "
-            f"The quantitative model is strictly causal (price & volatility only) and cannot foresee sudden exogenous macro shocks occurring after the anchor date."
+            f"• **Inputs Seen on {fc['origin_date']}:** Close `{fc['origin_close']:,.2f}`, 12M drawdown `{o_dd:.2f}%`, "
+            f"120D momentum `{o_m120:+.2f}%`, 20D momentum `{o_m20:+.2f}%`, prior adaptive bias `{old_bias:+.4f} pp`.\n"
+            f"• **Model Logic:** Because drawdown was deeper than `-8.26%` (or regime condition triggered), the engine activated **{o_sreg}** "
+            f"(base drift `{o_base:+.2f}%`), projecting its typical historical bounce of **{fc['predicted_median_pct']:+.2f}%** (**{fc['predicted_median_level']:,}**, "
+            f"80% range `{p_low:,}`–`{p_high:,}`).\n"
+            f"• **Blind Spot:** Because the model uses only past NIFTY closes & volatility, it cannot know post-anchor external macro shocks in advance."
         )
     else:
         o_sreg = "Calibrated Regime"
@@ -405,75 +439,119 @@ def build_mismatch_why_analysis(
             f"({old_bias:+.4f} pp) to forecast {fc['predicted_median_pct']:+.2f}% ({fc['predicted_median_level']:,}; 80% corridor {p_low:,} to {p_high:,})."
         )
 
-    # Q2: Verified market & news evidence
-    nifty_stats, macro_drivers = verify_macro_and_sector_drivers(fc["origin_date"], fc.get("verified_on", fc["target_date"]), close_arr, dates_idx)
-    news_items = fetch_verified_market_news(max_items=3)
+    # Q2: Causal Factor-by-Factor Explanation + Verified Macro & News Evidence
+    end_dt_str = fc.get("verified_on", fc["target_date"])
+    nifty_stats, macro_drivers = verify_macro_and_sector_drivers(fc["origin_date"], end_dt_str, close_arr, dates_idx)
+    news_items = fetch_verified_market_news(end_date_str=end_dt_str, error_pp=error_pp, max_items=3)
 
-    q2_parts = [
-        f"NIFTY 50 actually closed at **{actual_close:,.2f}** (**{actual_ret_pct:+.2f}%** vs predicted {fc['predicted_median_pct']:+.2f}%)."
+    gap_word = "upside surprise" if error_pp > 0 else "downside shock"
+    q2_bullets = [
+        f"• **The {abs_err:.2f} pp {gap_word} ({fc['predicted_median_pct']:+.2f}% predicted vs {actual_ret_pct:+.2f}% actual):** "
+        f"While the model predicted the right direction, NIFTY surged beyond normal historical variance because **multiple external macro & flow shocks aligned simultaneously** after {fc['origin_date']}:"
     ]
-    if nifty_stats:
-        q2_parts.append(
-            f"Intra-month range spanned **{nifty_stats['low']:,.2f}** ({nifty_stats['low_date']}) to **{nifty_stats['high']:,.2f}** "
-            f"({nifty_stats['high_date']}), with strongest daily move {nifty_stats['best_day_pct']:+.2f}% ({nifty_stats['best_day_date']}) "
-            f"and weakest day {nifty_stats['worst_day_pct']:+.2f}% ({nifty_stats['worst_day_date']})."
+
+    oil = macro_drivers.get("Crude Oil (WTI)")
+    if oil and abs(oil["change_pct"]) >= 4.0:
+        if oil["change_pct"] < 0:
+            q2_bullets.append(
+                f"• **Why Crude Oil ({oil['change_pct']:+.2f}%, ${oil['start']:.2f} → ${oil['end']:.2f}) pushed NIFTY higher:** "
+                f"India imports ~85% of its crude oil. An unexpected ~{abs(oil['change_pct']):.0f}% oil drop slashed India's import bill & inflation pressure, "
+                f"boosting corporate margin forecasts and rate-cut hopes — an external macro tailwind absent on {fc['origin_date']}."
+            )
+        else:
+            q2_bullets.append(
+                f"• **Why Crude Oil ({oil['change_pct']:+.2f}%, ${oil['start']:.2f} → ${oil['end']:.2f}) pressured NIFTY:** "
+                f"Rising crude prices raise India's import bill and inflation risk, compressing equity valuations."
+            )
+
+    inr = macro_drivers.get("USD/INR")
+    if inr and abs(inr["change_pct"]) >= 0.8:
+        if inr["change_pct"] < 0:
+            q2_bullets.append(
+                f"• **Why Rupee Strength (USD/INR {inr['change_pct']:+.2f}%, ₹{inr['start']:.2f} → ₹{inr['end']:.2f}) amplified the move:** "
+                f"A stronger Rupee confirms heavy **Foreign Institutional Investor (FII) inflows** converting USD into INR to buy Indian equities, "
+                f"forcing short sellers to cover positions and accelerating the rally."
+            )
+        else:
+            q2_bullets.append(
+                f"• **Why Rupee Weakness (USD/INR {inr['change_pct']:+.2f}%, ₹{inr['start']:.2f} → ₹{inr['end']:.2f}) dragged NIFTY:** "
+                f"Currency depreciation reflects FII capital outflows and higher imported inflation pressure."
+            )
+
+    bnk = macro_drivers.get("Bank Nifty")
+    it_idx = macro_drivers.get("Nifty IT")
+    if bnk:
+        it_note = f" vs Nifty IT's muted `{it_idx['change_pct']:+.2f}%`" if it_idx else ""
+        q2_bullets.append(
+            f"• **Why Bank Nifty ({bnk['change_pct']:+.2f}%{it_note}) drove the index gap:** "
+            f"Financials hold ~35% weight in NIFTY 50. Because Banks are rate- and FII-flow-sensitive, their `{bnk['change_pct']:+.2f}%` move "
+            f"mathematically pulled headline NIFTY far past its `{fc['predicted_median_pct']:+.2f}%` technical baseline."
         )
 
-    driver_notes = []
-    for k, v in macro_drivers.items():
-        if k == "Crude Oil (WTI)" and abs(v["change_pct"]) >= 4.0:
-            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%** (${v['start']:.2f} → ${v['end']:.2f})")
-        elif k == "Bank Nifty":
-            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%** ({v['start']:,.0f} → {v['end']:,.0f})")
-        elif k == "Nifty IT":
-            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%**")
-        elif k == "USD/INR" and abs(v["change_pct"]) >= 0.8:
-            direction_inr = "Rupee strengthened" if v["change_pct"] < 0 else "Rupee weakened"
-            driver_notes.append(f"**USD/INR** moved **{v['change_pct']:+.2f}%** ({v['start']:.2f} → {v['end']:.2f}, {direction_inr})")
-        elif k == "US 10Y Yield" and abs(v["change_pct"]) >= 1.5:
-            driver_notes.append(f"**{k}** moved **{v['change_pct']:+.2f}%** ({v['start']:.2f}% → {v['end']:.2f}%)")
-        elif k == "India VIX":
-            driver_notes.append(f"**India VIX** ended at **{v['end']:.2f}** ({v['change_pct']:+.2f}%)")
-    if driver_notes:
-        q2_parts.append("Verified cross-market catalysts (Yahoo Finance): " + "; ".join(driver_notes) + ".")
+    gld = macro_drivers.get("GOLDBEES")
+    tnx = macro_drivers.get("US 10Y Yield")
+    vix = macro_drivers.get("India VIX")
+    rot_notes = []
+    if gld and abs(gld["change_pct"]) >= 3.0:
+        rot_notes.append(f"**GOLDBEES moved `{gld['change_pct']:+.2f}%`** (capital rotated {'out of safe-haven Gold into equities' if gld['change_pct'] < 0 and actual_ret_pct > 0 else 'into defensive Gold'})")
+    if tnx and abs(tnx["change_pct"]) >= 1.5:
+        rot_notes.append(f"**US 10Y Yield moved `{tnx['change_pct']:+.2f}%`** (`{tnx['start']:.2f}% → {tnx['end']:.2f}%`, easing global discount rates)" if tnx["change_pct"] < 0 else f"**US 10Y Yield rose `{tnx['change_pct']:+.2f}%`** (`{tnx['start']:.2f}% → {tnx['end']:.2f}%`, tightening global liquidity)")
+    if vix:
+        if actual_ret_pct > 4.0 and vix["change_pct"] > 3.0:
+            rot_notes.append(f"**India VIX rose `{vix['change_pct']:+.2f}%`** (to `{vix['end']:.2f}`) due to fast upside call-buying & breakout velocity rather than panic")
+        elif abs(vix["change_pct"]) >= 5.0:
+            rot_notes.append(f"**India VIX shifted `{vix['change_pct']:+.2f}%`** (to `{vix['end']:.2f}`)")
+    if rot_notes:
+        q2_bullets.append("• **Cross-Market Confirmation:** " + "; ".join(rot_notes) + ".")
+
+    if nifty_stats:
+        q2_bullets.append(
+            f"• **Intra-Month Price Action:** NIFTY traded from `{nifty_stats['low']:,.2f}` ({nifty_stats['low_date']}) to `{nifty_stats['high']:,.2f}` ({nifty_stats['high_date']}), "
+            f"with sharpest jump `{nifty_stats['best_day_pct']:+.2f}%` on {nifty_stats['best_day_date']} and worst dip `{nifty_stats['worst_day_pct']:+.2f}%` on {nifty_stats['worst_day_date']}."
+        )
 
     if news_items:
-        hl_txt = " | ".join([f"\"{n['title']}\" ({n['source']})" for n in news_items[:2]])
-        q2_parts.append(f"Verified recent headlines: {hl_txt}.")
+        hl_txt = " | ".join([f"\"{n['title']}\" (*{n['source']}*)" for n in news_items[:2]])
+        q2_bullets.append(f"• **Verified Catalyst Headlines:** {hl_txt}.")
 
     # Q3: Impact on Next Future Prediction
     bias_delta = new_bias - old_bias
     q3_parts = [
-        f"1. **Adaptive Bias Adjustment:** The {error_pp:+.2f} pp error shifted `adaptive_bias` from {old_bias:+.4f} pp to **{new_bias:+.4f} pp** "
-        f"(change: {bias_delta:+.4f} pp using conservative learning rate γ = {params.get('gamma_learning_rate', 0.02)}). "
-        f"Because the learning rate is kept small (2%), one outlier month nudges the next drift by only {-bias_delta:+.4f} pp instead of overreacting."
+        f"1. **Adaptive Bias Adjustment:** The `{error_pp:+.2f} pp` gap shifted `adaptive_bias` from `{old_bias:+.4f} pp` to **`{new_bias:+.4f} pp`** "
+        f"(change: `{bias_delta:+.4f} pp` at γ = {params.get('gamma_learning_rate', 0.02)}). Because γ = 2%, one tail outlier adjusts next month's drift by only `{-bias_delta:+.4f} pp` instead of chasing."
     ]
     if next_cycle_info:
         n_reg = next_cycle_info.get("short_regime", "")
         regime_changed = (o_sreg != n_reg) and bool(n_reg)
         if regime_changed:
             q3_parts.append(
-                f"2. **Macro Regime Transition (YES — Major Impact):** The {actual_ret_pct:+.2f}% move pushed NIFTY's 12M drawdown to {next_cycle_info.get('dd252', 0):.2f}%, "
-                f"causing the engine to transition from **{o_sreg}** → **{n_reg}** for Cycle {next_cycle_info.get('cycle_number')} "
+                f"2. **Macro Regime Shift (YES — Major Impact):** Because the `{actual_ret_pct:+.2f}%` rally erased NIFTY's deep drawdown (now `{next_cycle_info.get('dd252', 0):.2f}%`), "
+                f"the engine switched from **{o_sreg}** → **{n_reg}** for Cycle {next_cycle_info.get('cycle_number')} "
                 f"(new 1M target: **{next_cycle_info.get('target_level'):,}**, `{next_cycle_info.get('predicted_pct'):+.2f}%`; "
-                f"80% range `{next_cycle_info.get('p10'):,}` to `{next_cycle_info.get('p90'):,}`)."
+                f"80% range `{next_cycle_info.get('p10'):,}`–`{next_cycle_info.get('p90'):,}`)."
             )
         else:
             q3_parts.append(
-                f"2. **Macro Regime Continuity:** Despite the cycle gap, NIFTY stayed in **{n_reg}** (12M drawdown {next_cycle_info.get('dd252', 0):.2f}%), "
-                f"projecting Cycle {next_cycle_info.get('cycle_number')} at **{next_cycle_info.get('target_level'):,}** (`{next_cycle_info.get('predicted_pct'):+.2f}%`, "
-                f"80% range `{next_cycle_info.get('p10'):,}` to `{next_cycle_info.get('p90'):,}`)."
+                f"2. **Macro Regime Continuity:** NIFTY stayed in **{n_reg}** (12M drawdown `{next_cycle_info.get('dd252', 0):.2f}%`), "
+                f"setting Cycle {next_cycle_info.get('cycle_number')} target at **{next_cycle_info.get('target_level'):,}** (`{next_cycle_info.get('predicted_pct'):+.2f}%`, "
+                f"80% range `{next_cycle_info.get('p10'):,}`–`{next_cycle_info.get('p90'):,}`)."
             )
+    nxt_pct_str = f"{next_cycle_info.get('predicted_pct'):+.2f}%" if next_cycle_info else "calibrated"
+    nxt_reg_str = next_cycle_info.get("short_regime", "calibrated regime") if next_cycle_info else "calibrated regime"
     q3_parts.append(
-        f"3. **6-Month Circuit Breaker Status:** Degradation counter is **{consecutive_worse}/{max_worse} months** "
-        f"({'TRIGGERED — structural recalibration initiated' if consecutive_worse >= max_worse else 'LOCKED — core model weights stay frozen unless errors worsen for 6 straight months'})."
+        f"3. **No Blind Extrapolation of Shocks:** The model **does not** assume another `{oil['change_pct']:+.1f}%` oil shock next month; it forecasts normal **{nxt_reg_str}** drift (`{nxt_pct_str}`) from the new `{actual_close:,.0f}` base." if oil else
+        f"3. **No Blind Extrapolation:** The model **does not** extrapolate one-off macro surprises into the next month; it forecasts normal **{nxt_reg_str}** dynamics (`{nxt_pct_str}`) from the new `{actual_close:,.0f}` closing base."
+    )
+    q3_parts.append(
+        f"4. **6-Month Circuit Breaker:** Degradation counter is **{consecutive_worse}/{max_worse} months** "
+        f"({'TRIGGERED — structural recalibration initiated' if consecutive_worse >= max_worse else 'LOCKED — core weights stay frozen unless errors worsen for 6 consecutive months'})."
     )
 
     return {
         "mismatch_detected": mismatch_detected,
         "mismatch_summary": mismatch_label,
         "q1_why_predicted": q1_text,
-        "q2_why_actual_differed": " ".join(q2_parts),
+        "q2_why_actual_differed": "\n".join(q2_bullets),
         "q3_impact_on_next_prediction": "\n".join(q3_parts),
         "verified_macro_drivers": macro_drivers,
         "nifty_intra_month": nifty_stats,

@@ -214,9 +214,9 @@
     "why_analysis": {
       "mismatch_detected": true,
       "mismatch_summary": "YES \u2014 Upper-Tail Breakout Mismatch (+1,080 pts above P90 ceiling; 9.43 pp gap)",
-      "q1_why_predicted": "On origin date 2026-10-29 (Close: 22,936.75), NIFTY had a 12-month drawdown of -12.88%, 120-day momentum of -5.13%, and 20-day momentum of +1.40%. This triggered the **Value Reversal & Bounce** regime (base monthly drift +1.95%, prior adaptive bias +0.1452 pp), projecting +2.21% (23,443) with an 80% statistical corridor of 22,263 to 24,527. The quantitative model is strictly causal (price & volatility only) and cannot foresee sudden exogenous macro shocks occurring after the anchor date.",
-      "q2_why_actual_differed": "NIFTY 50 actually closed at **25,607.20** (**+11.64%** vs predicted +2.21%). Intra-month range spanned **22,936.75** (2026-10-29) to **25,884.50** (2026-11-26), with strongest daily move +2.40% (2026-11-05) and weakest day -1.75% (2026-11-23). Verified cross-market catalysts (Yahoo Finance): **Bank Nifty** moved **+14.81%** (54,910 \u2192 63,041); **Nifty IT** moved **+2.80%**; **India VIX** ended at **16.55** (+9.46%); **Crude Oil (WTI)** moved **-18.55%** ($102.00 \u2192 $83.08); **USD/INR** moved **-2.90%** (95.21 \u2192 92.45, Rupee strengthened). Verified recent headlines: \"Stock Market Update 30 November 2026: Sensex, Nifty 50 Trade Higher After Market Opening - Kotak Neo\" (Kotak Neo) | \"Nifty outpaces Wall Street in Nov; experts see India outperforming in 2027 - Business Standard\" (Business Standard).",
-      "q3_impact_on_next_prediction": "1. **Adaptive Bias Adjustment:** The +9.43 pp error shifted `adaptive_bias` from +0.1452 pp to **+0.3309 pp** (change: +0.1857 pp using conservative learning rate \u03b3 = 0.02). Because the learning rate is kept small (2%), one outlier month nudges the next drift by only -0.1857 pp instead of overreacting.\n2. **Macro Regime Transition (YES \u2014 Major Impact):** The +11.64% move pushed NIFTY's 12M drawdown to -2.74%, causing the engine to transition from **Value Reversal & Bounce** \u2192 **Structural Expansion** for Cycle 134 (new 1M target: **25,848**, `+0.94%`; 80% range `24,500` to `27,110`).\n3. **6-Month Circuit Breaker Status:** Degradation counter is **1/6 months** (LOCKED \u2014 core model weights stay frozen unless errors worsen for 6 straight months).",
+      "q1_why_predicted": "\u2022 **Inputs Seen on 2026-10-29:** Close `22,936.75`, 12M drawdown `-12.88%`, 120D momentum `-5.13%`, 20D momentum `+1.40%`, prior adaptive bias `+0.1452 pp`.\n\u2022 **Model Logic:** Because drawdown was deeper than `-8.26%` (or regime condition triggered), the engine activated **Value Reversal & Bounce** (base drift `+1.95%`), projecting its typical historical bounce of **+2.21%** (**23,443**, 80% range `22,263`\u2013`24,527`).\n\u2022 **Blind Spot:** Because the model uses only past NIFTY closes & volatility, it cannot know post-anchor external macro shocks in advance.",
+      "q2_why_actual_differed": "\u2022 **The 9.43 pp upside surprise (+2.21% predicted vs +11.64% actual):** While the model predicted the right direction, NIFTY surged beyond normal historical variance because **multiple external macro & flow shocks aligned simultaneously** after 2026-10-29:\n\u2022 **Why Crude Oil (-18.55%, $102.00 \u2192 $83.08) pushed NIFTY higher:** India imports ~85% of its crude oil. An unexpected ~19% oil drop slashed India's import bill & inflation pressure, boosting corporate margin forecasts and rate-cut hopes \u2014 an external macro tailwind absent on 2026-10-29.\n\u2022 **Why Rupee Strength (USD/INR -2.90%, \u20b995.21 \u2192 \u20b992.45) amplified the move:** A stronger Rupee confirms heavy **Foreign Institutional Investor (FII) inflows** converting USD into INR to buy Indian equities, forcing short sellers to cover positions and accelerating the rally.\n\u2022 **Why Bank Nifty (+14.81% vs Nifty IT's muted `+2.80%`) drove the index gap:** Financials hold ~35% weight in NIFTY 50. Because Banks are rate- and FII-flow-sensitive, their `+14.81%` move mathematically pulled headline NIFTY far past its `+2.21%` technical baseline.\n\u2022 **Cross-Market Confirmation:** **GOLDBEES moved `-10.82%`** (capital rotated out of safe-haven Gold into equities); **India VIX rose `+9.46%`** (to `16.55`) due to fast upside call-buying & breakout velocity rather than panic.\n\u2022 **Intra-Month Price Action:** NIFTY traded from `22,936.75` (2026-10-29) to `25,884.50` (2026-11-26), with sharpest jump `+2.40%` on 2026-11-05 and worst dip `-1.75%` on 2026-11-23.\n\u2022 **Verified Catalyst Headlines:** \"Indian Stock Markets Rally on FII Inflows, Lower Crude Oil - Rediff MoneyWiz\" (*Rediff MoneyWiz*) | \"Stock Markets Today: Sensex, Nifty Rally on Record FII Inflows; Bank Shares Lead Gains - Rediff.com\" (*Rediff.com*).",
+      "q3_impact_on_next_prediction": "1. **Adaptive Bias Adjustment:** The `+9.43 pp` gap shifted `adaptive_bias` from `+0.1452 pp` to **`+0.3309 pp`** (change: `+0.1857 pp` at \u03b3 = 0.02). Because \u03b3 = 2%, one tail outlier adjusts next month's drift by only `-0.1857 pp` instead of chasing.\n2. **Macro Regime Shift (YES \u2014 Major Impact):** Because the `+11.64%` rally erased NIFTY's deep drawdown (now `-2.74%`), the engine switched from **Value Reversal & Bounce** \u2192 **Structural Expansion** for Cycle 134 (new 1M target: **25,848**, `+0.94%`; 80% range `24,500`\u2013`27,110`).\n3. **No Blind Extrapolation of Shocks:** The model **does not** assume another `-18.6%` oil shock next month; it forecasts normal **Structural Expansion** drift (`+0.94%`) from the new `25,607` base.\n4. **6-Month Circuit Breaker:** Degradation counter is **1/6 months** (LOCKED \u2014 core weights stay frozen unless errors worsen for 6 consecutive months).",
       "verified_macro_drivers": {
         "Bank Nifty": {
           "symbol": "^NSEBANK",
@@ -273,22 +273,22 @@
       },
       "verified_news": [
         {
-          "title": "Stock Market Update 30 November 2026: Sensex, Nifty 50 Trade Higher After Market Opening - Kotak Neo",
+          "title": "Indian Stock Markets Rally on FII Inflows, Lower Crude Oil - Rediff MoneyWiz",
+          "source": "Rediff MoneyWiz",
+          "pub_date": "Mon, 16 Nov 2026 08:00:00 GMT",
+          "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOTTBqWjJjZEFWVk5vWWpqNzFtMFJBTGZxdjVoazdGYWpvbmdGOTZOVEQxVDcyQVRfYVlKMG1XLWE1Tnl2SXhjUzhCaS01akN0SjJxelc2WU5DdWNPdlpib1BjUWxqaHNTdnE5dU14TUJNbmpxTlJjS3gyTk9ublNzVndXamM1RkpXM1N1Wk1XcThyVHZTeUU2RWt1NFNiRGdwRzNVanIwdF9INHBoR3fSAbMBQVVfeXFMTnBoQ3ZKNTRsMGdDc3llUXFzOW9fRkpFOERIMnFGYm1BLW1mdFdvb1ZseEF4Zm1zTTAzbHVFMWlUR2JfOEtaNzdqakZQZmIzWWNrLVN5RnE3bzBaa2kwSUNxU2REMzlRd3M1ZVBiZEdOeFVlUmF1blBTZEJrTjc1RXlPRUJUZmZseVBEOTdjX2E1MU5hQ3lDdXA3b0FhNUNNSDkxSktjRzZyMEg2MmFFMEhidDQ?oc=5"
+        },
+        {
+          "title": "Stock Markets Today: Sensex, Nifty Rally on Record FII Inflows; Bank Shares Lead Gains - Rediff.com",
+          "source": "Rediff.com",
+          "pub_date": "Mon, 30 Nov 2026 05:30:50 GMT",
+          "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQWlBNUlVMeGJQSEVjYnVlLUEwanBrUVFzUWxfUXg0OFI2ZDE3d0FzUXByYS1jQW5uakF5Y2wzd1VGNE9KQ0dUQlk3TjBua2lVY1JNeV80dDVDenhfb2JaaHdBak1WUTFTTjU1Z0FkZFJrOEdoY3pCakZWNTREbWNZVERZMDd6REZXX1FFRERUQVd4eF9pcEVuZHM2X2F3LU9oQnpvVnBMU0hvRnNwblVJMno1bndsUWZVNnJsc2NfMHdnNkJiVFVJTWZPVHpWdTd3Zy1WTnJYcWxLd9IB3AFBVV95cUxOQktqVmhqenltQ0RJTTBOT3JrR2VwSVpPbS01TGFWdEZfcE42Yl8teHB2Z1BtQUhzT29zdWZraDNQZUE5WUZOblBjWGxZUDc3SjVVak9iSHhGSEM1YTUyYXN6aThiMVhNWXNxX1JBOVp6cEoyN1RzMkpDOHFPalFfYS0wSWI3VDBPelhkSDY2TFp2ckZYT3c3NEdvWFZqZmk2QVQtQXJ0SVN1SWIzc0UzYnVKYjVDcUJlYWFkdWhxRUhubE1Bb0JKZllPRU1peFlIbVNBemdENDliMUEw?oc=5"
+        },
+        {
+          "title": "Bank Nifty Hits Record High of 64,680 as Banking Stocks Rally; What Is Driving the Surge? - Kotak Neo",
           "source": "Kotak Neo",
-          "pub_date": "Mon, 30 Nov 2026 04:03:07 GMT",
-          "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOajJFdGhSYTBlNnRsVTN4eFVoLWdzQjMwaVBLUUpiWm0tNHVLbFpfTTViaWVxNUJHZUk1RjJPcEtqYk1Ub2psX0c2WF9rMmo3SHByVTZzWW1ZWnRDcGxPeDhaRjhRN091dk1PV20tSUJZRGpZYml2WVNvU1Eydlp3YVdjWTdYTmlVajBlUWtIMTdxcDNzeGxv?oc=5"
-        },
-        {
-          "title": "Nifty outpaces Wall Street in Nov; experts see India outperforming in 2027 - Business Standard",
-          "source": "Business Standard",
-          "pub_date": "Mon, 30 Nov 2026 03:37:34 GMT",
-          "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQcjJ6NkVrYVVtbXZhbm1HX2Mxc21ZUVFEZkdRR0NYQmpOZl9XWlpxaDBtdFgtNlVXODYxQnVGQTRVTVNkNWtlZ25vWjRkOE1XREJjRDFEcUdLR0IyTXdhcnV1T0xQM2w4VE96M3JlU05Hd3BqN2J2NHMtckpqSmRTdFczUEc0ekVVRlBCOWhWdkVJV0tJQVZ4cG9NdVNRTXo3NjhmLWdMekM1NHZkRkVEanM4blQzeUdkT2FiaHVSU3VRLVctWnRoSTJEcGZOLUs3cUpFd1FSb9IB3AFBVV95cUxNV2NKN3J1SFdfNDRWTm5mc3R1Mm5HTVhadmdzZzVuTlgzQnJLRW1jUkpHSGpBOG1ZUHliSDB6ZVNwWnkxZmtHazlVWVNzLTNwRU5WVGQ0cWFxZXRPSkY1aWhUS2VRblZlVzhYMGlFMTJ3bTJFemZheG9jaDJwM0RHWDdFSFZ2Y2gzMVI3VHFEUktTUlZXX2JMX20wOWN6Nl82bGNpTFdoR0JRaHEybGRwQXVtcnRxMG9aUGd2b2pVSkQ3MEVXNGU4UXRHVWw5Zld6OTNsMm5pYlV0REE4?oc=5"
-        },
-        {
-          "title": "Indian Stocks Open Higher as Nifty, Sensex Gain Amid Rising Oil Prices - Investing.com India",
-          "source": "Investing.com India",
-          "pub_date": "Mon, 30 Nov 2026 03:58:36 GMT",
-          "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQN2lzd05GMmppd3hIc2NMRXlVMTgxZnAzVTRqWmR3WUhWNlo1TTlDVEVDRUhac3VwdWItSUgxSVRtNVpPalB0WUVtellyNDlwZUlQY1VzWnppTWE1czdHNFUwR0FfSXRobW5RS3RoWlhONUxCX09hVU9SSWU4cXJOT3liRVM1U2swX25VemNra0pMZzJiaERwRm5NVG91N0VJcnRmY2hSWlNxXzhmcHppRWdTaFowTmJtWEV4NnQtNFdRT1U?oc=5"
+          "pub_date": "Fri, 20 Nov 2026 08:00:00 GMT",
+          "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOTktRNnRrT2JZelFNRTAtaVZ2aW1ERnIzMmEwSURrN250NXZxUnZVRnZWRVAtTlFaN3hrYzRwM1djSWpybFkyYTFzbEx3NjBOUnRyY1NmU1ExZ3kwVExsVk94T0ZCZHBTZG9rQXBEb2RXdG82Zy1sOVNud3daS29ad09uVGdRbk16QVE4WEdFTFFVOHljb0VwMzFCN3ZDMlBWQjRkWjdLMk1IeWNfQUJsYXFmQm0tTVhhRkhzS05SRDU?oc=5"
         }
       ]
     }

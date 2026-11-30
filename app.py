@@ -393,13 +393,9 @@ with tab1:
                     mv = macros[mk]
                     m_cols[idx].metric(mk, f"{mv['end']:,.2f}", f"{mv['change_pct']:+.2f}% ({prior_audit.get('origin_date')[5:]}→{prior_audit.get('target_date')[5:]})")
 
-            q_col1, q_col2 = st.columns(2)
-            with q_col1:
-                st.info(f"**1. Why did the app predict {prior_audit.get('predicted_level'):,} ({prior_audit.get('predicted_pct'):+.2f}%)?**\n\n{why_data.get('q1_why_predicted')}")
-            with q_col2:
-                q2_txt = why_data.get("q2_why_actual_differed", "")
-                st.warning(f"**2. Why did the actual market value differ ({prior_audit.get('actual_close'):,.2f}, {prior_audit.get('actual_pct'):+.2f}%)?**\n\n{q2_txt}")
-
+            st.info(f"**1. Why did the app predict {prior_audit.get('predicted_level'):,} ({prior_audit.get('predicted_pct'):+.2f}%)?**\n\n{why_data.get('q1_why_predicted')}")
+            q2_txt = why_data.get("q2_why_actual_differed", "").replace("\n•", "\n\n•")
+            st.warning(f"**2. Why did the actual market value differ ({prior_audit.get('actual_close'):,.2f}, {prior_audit.get('actual_pct'):+.2f}%) — & How External Factors Drove It?**\n\n{q2_txt}")
             st.success(f"**3. Does this mismatch impact the next future prediction (Cycle {active_cycle_num})?**\n\n{why_data.get('q3_impact_on_next_prediction')}")
 
             v_news = why_data.get("verified_news", [])
