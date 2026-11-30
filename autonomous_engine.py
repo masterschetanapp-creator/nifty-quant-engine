@@ -462,7 +462,6 @@ def run_autonomous_cycle():
                 # Update soft exponential error bias
                 updated_bias = (1.0 - gamma) * updated_bias + gamma * error_pp
 
-                rec_asset = "NIFTYBEES" if ("Value Reversal" in prev_nifty_regime or "Structural Expansion" in prev_nifty_regime) else "GOLDBEES"
                 reasoning_str = build_honest_reasoning(fc, actual_close, actual_ret_pct, abs_err, direction_hit, inside_80, comp_desc, g_ret_pct)
 
                 ledger["prior_cycle_audit"] = {
@@ -481,7 +480,6 @@ def run_autonomous_cycle():
                     "inside_80pct_corridor": inside_80,
                     "corridor_80pct": fc.get("predicted_80pct_range", []),
                     "performance_status": comp_desc,
-                    "recommended_asset": rec_asset,
                     "nifty_gain_pct": f"{actual_ret_pct:+.2f}%",
                     "gold_gain_pct": f"{g_ret_pct:+.2f}%" if g_ret_pct is not None else "N/A",
                     "market_reasoning": reasoning_str,
