@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
+import plotly.graph_objects as go
 from scipy.optimize import minimize
 import yfinance as yf
 import warnings
@@ -433,25 +434,178 @@ with tab1:
         st.write(f"**Probability of Up-Half-Year:** `{n_6m['p_up']:.1f}%`")
         st.caption(f"🎯 *Target date: {target_6m_str}*")
 
-    st.subheader(f"📊 Probabilistic Trajectory Cone (Anchored to {anchor_display})")
-    days = np.arange(1, H_6M + 1)
-    qp = np.quantile(cum, QS, axis=0)
-    price_p = anchor_close * np.exp(qp)
+    st.subheader(f"📊 Interactive Trajectory Cone (Anchored to {anchor_display})")
+    cone_horizon = st.radio(
+        "Zoom Forecast Window:",
+        ["📅 1-Month Focus (30 Days)", "📆 3-Month View (Quarter)", "🔭 Full 6-Month Cone"],
+        horizontal=True,
+        key="cone_horizon_selector",
+    )
 
-    fig, ax = plt.subplots(figsize=(10, 4.2))
-    ax.plot(days, price_p[3], color="#0b2545", lw=2.5, label=f"Locked Median Trajectory (P50 -> {n_1m['target_level']:,})")
-    ax.fill_between(days, price_p[2], price_p[4], color="#134074", alpha=0.3, label="50% Likely Core Zone (P25-P75)")
-    ax.fill_between(days, price_p[1], price_p[5], color="#8da9c4", alpha=0.2, label="80% Confidence Band (P10-P90)")
-    ax.fill_between(days, price_p[0], price_p[6], color="#eef4f8", alpha=0.4, label="90% Outer Risk Band (P05-P95)")
-    ax.axvline(x=H_1M, color="red", linestyle="--", alpha=0.7, label=f"1-Month Target Date ({target_date_str})")
-    ax.axhline(y=anchor_close, color="gray", linestyle=":", label=f"{anchor_short} Origin Close ({anchor_close:,.0f})")
-    ax.axhline(y=n_1m["target_level"], color="#27ae60", linestyle="-.", label=f"Locked 1M Target ({n_1m['target_level']:,})")
-    ax.scatter([elapsed_trading_days], [latest_close], color="#d90429", s=70, zorder=5, label=f"Current Live Market ({latest_close:,.0f})")
-    ax.set_xlabel("Trading Days Ahead")
-    ax.set_ylabel("Nifty 50 Level")
-    ax.legend(loc="upper left", fontsize=8)
-    ax.grid(True, alpha=0.2)
-    st.pyplot(fig)
+    if "1-Month" in cone_horizon:
+        h_view, fc_view, tgt_lbl = H_1M, n_1m, target_date_str
+    elif "3-Month" in cone_horizon:
+        h_view, fc_view, tgt_lbl = H_3M, n_3m, target_3m_str.replace("~", "")
+    else:
+        h_view, fc_view, tgt_lbl = H_6M, n_6m, target_6m_str.replace("~", "")
+
+    # Prepend Day 0 (Anchor Close) so the probability fan opens seamlessly from the exact anchor price
+    qp_raw = np.quantile(cum, QS, axis=0)
+    qp_full = np.hstack([np.zeros((len(QS), 1)), qp_raw])
+    price_full = anchor_close * np.exp(qp_full)
+
+    # Map trading steps 0..h_view to business calendar dates
+    fc_dates = pd.bdate_range(start=anchor_dt, periods=h_view + 1)
+    # Force final milestone date label to match locked target_date on 1M view
+    if h_view == H_1M:
+        fc_dates_list = list(fc_dates[:-1]) + [target_dt]
+    else:
+        fc_dates_list = list(fc_dates)
+
+    # Recent pre-anchor history (last 20 trading sessions up to anchor) & live post-anchor path
+    norm_dates = pd.to_datetime(dates).tz_localize(None)
+    pre_mask = norm_dates <= anchor_dt
+    pre_dates = norm_dates[pre_mask][-21:]
+    pre_close = close[pre_mask][-21:]
+
+    post_mask = norm_dates >= anchor_dt
+    post_dates = norm_dates[post_mask]
+    post_close = close[post_mask]
+
+    y_p05 = price_full[0, :h_view + 1]
+    y_p10 = price_full[1, :h_view + 1]
+    y_p25 = price_full[2, :h_view + 1]
+    y_p50 = price_full[3, :h_view + 1]
+    y_p75 = price_full[4, :h_view + 1]
+    y_p90 = price_full[5, :h_view + 1]
+    y_p95 = price_full[6, :h_view + 1]
+
+    fig_cone = go.Figure()
+
+    # 90% Outer Risk Zone (P05-P95)
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p95, mode="lines", line=dict(width=0),
+        showlegend=False, hoverinfo="skip"
+    ))
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p05, mode="lines", line=dict(width=0),
+        fill="tonexty", fillcolor="rgba(141, 169, 196, 0.14)",
+        name="90% Outer Risk Zone (Extreme Tail)",
+        customdata=np.stack([y_p05, y_p95], axis=-1),
+        hovertemplate="90% Outer Zone: %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
+    ))
+
+    # 80% Normal Safe Corridor (P10-P90)
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p90, mode="lines",
+        line=dict(width=1, dash="dot", color="rgba(41, 128, 185, 0.55)"),
+        showlegend=False, hoverinfo="skip"
+    ))
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p10, mode="lines",
+        line=dict(width=1, dash="dot", color="rgba(41, 128, 185, 0.55)"),
+        fill="tonexty", fillcolor="rgba(52, 152, 219, 0.18)",
+        name="80% Safe Corridor (P10–P90)",
+        customdata=np.stack([y_p10, y_p90], axis=-1),
+        hovertemplate="80% Corridor: %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
+    ))
+
+    # 50% Core Likely Zone (P25-P75)
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p75, mode="lines", line=dict(width=0),
+        showlegend=False, hoverinfo="skip"
+    ))
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p25, mode="lines", line=dict(width=0),
+        fill="tonexty", fillcolor="rgba(19, 64, 116, 0.28)",
+        name="50% Most Likely Zone (Core)",
+        customdata=np.stack([y_p25, y_p75], axis=-1),
+        hovertemplate="50% Core Zone: %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
+    ))
+
+    # Expected Median Trajectory (P50)
+    pct_vs_anchor = ((y_p50 / anchor_close) - 1.0) * 100.0
+    fig_cone.add_trace(go.Scatter(
+        x=fc_dates_list, y=y_p50, mode="lines",
+        line=dict(color="#0b2545", width=3),
+        name=f"Expected Median Path (→ {fc_view['target_level']:,})",
+        customdata=pct_vs_anchor,
+        hovertemplate="Expected Median: <b>%{y:,.0f}</b> (%{customdata:+.2f}%)<extra></extra>",
+    ))
+
+    # Recent Pre-Anchor Market History
+    if len(pre_dates) > 0:
+        fig_cone.add_trace(go.Scatter(
+            x=list(pre_dates), y=pre_close, mode="lines",
+            line=dict(color="#7f8c8d", width=2),
+            name="Recent Actual Market (Pre-Anchor)",
+            hovertemplate="Actual Close: %{y:,.2f}<extra></extra>",
+        ))
+
+    # Live Market Path Since Anchor
+    if len(post_dates) > 1:
+        fig_cone.add_trace(go.Scatter(
+            x=list(post_dates), y=post_close, mode="lines+markers",
+            line=dict(color="#d90429", width=2.5),
+            marker=dict(size=6, color="#d90429"),
+            name="Live Market Path (Since Anchor)",
+            hovertemplate="Live Path: <b>%{y:,.2f}</b><extra></extra>",
+        ))
+
+    # Anchor, Live, and Locked Target Key Markers
+    fig_cone.add_trace(go.Scatter(
+        x=[anchor_dt], y=[anchor_close], mode="markers+text",
+        marker=dict(size=10, color="#2c3e50", symbol="diamond"),
+        text=[f"Anchor: {anchor_close:,.0f}"], textposition="bottom left",
+        name=f"Origin Anchor ({anchor_short})",
+        hovertemplate=f"Origin Anchor ({anchor_short}): <b>%{{y:,.2f}}</b><extra></extra>",
+    ))
+
+    fig_cone.add_trace(go.Scatter(
+        x=[norm_dates[-1]], y=[latest_close], mode="markers+text",
+        marker=dict(size=11, color="#d90429", symbol="circle", line=dict(color="white", width=1.5)),
+        text=[f"Live: {latest_close:,.0f}"], textposition="top left",
+        name=f"Live Today ({latest_date_str})",
+        hovertemplate=f"Live Market ({latest_date_str}): <b>%{{y:,.2f}}</b><extra></extra>",
+    ))
+
+    fig_cone.add_trace(go.Scatter(
+        x=[fc_dates_list[-1]], y=[fc_view["target_level"]], mode="markers+text",
+        marker=dict(size=12, color="#27ae60", symbol="star", line=dict(color="white", width=1)),
+        text=[f"Target: {fc_view['target_level']:,} ({fc_view['predicted_pct']:+.2f}%)"],
+        textposition="middle right",
+        name=f"Locked Target ({tgt_lbl})",
+        hovertemplate=f"Locked Target ({tgt_lbl}): <b>%{{y:,.0f}}</b> ({fc_view['predicted_pct']:+.2f}%)<extra></extra>",
+    ))
+
+    # Reference Horizontal Line at Anchor Close
+    fig_cone.add_hline(
+        y=anchor_close, line_dash="dot", line_color="rgba(127, 140, 141, 0.7)",
+        annotation_text=f"{anchor_short} Base ({anchor_close:,.0f})", annotation_position="bottom right"
+    )
+
+    x_start = pre_dates[0] if len(pre_dates) > 0 else anchor_dt
+    pad_days = max(6, int((fc_dates_list[-1] - anchor_dt).days * 0.22))
+    x_end = fc_dates_list[-1] + pd.Timedelta(days=pad_days)
+
+    fig_cone.update_layout(
+        height=470,
+        hovermode="x unified",
+        margin=dict(l=15, r=30, t=35, b=20),
+        xaxis_title="Calendar Date",
+        yaxis_title="NIFTY 50 Index Level",
+        yaxis=dict(tickformat=",", gridcolor="rgba(180,180,180,0.2)"),
+        xaxis=dict(range=[x_start, x_end], gridcolor="rgba(180,180,180,0.2)"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=11)),
+        plot_bgcolor="rgba(0,0,0,0)",
+    )
+    st.plotly_chart(fig_cone, width="stretch")
+
+    st.caption(
+        f"💡 **How to Read This Cone ({cone_horizon.split('(')[0].strip()}):** Starting from **{anchor_close:,.0f}** on {anchor_short}, "
+        f"80% of our 50,000 simulated paths finish between **{fc_view['p10']:,}** (Downside Floor) and **{fc_view['p90']:,}** (Upside Ceiling) "
+        f"by {tgt_lbl}, with **{fc_view['target_level']:,}** (**{fc_view['predicted_pct']:+.2f}%**) as the central median expectation."
+    )
 
 with tab2:
     st.subheader("🥇 Dedicated Gold Predictive Engine (GOLD-BAQE v1.0)")
