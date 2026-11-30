@@ -514,72 +514,76 @@ with tab1:
 
     fig_cone = go.Figure()
 
-    # 90% Outer Risk Zone (P05-P95)
+    # 90% Outer Risk Zone (P05-P95) - Soft Coral / Rose outer tail boundary
     fig_cone.add_trace(go.Scatter(
-        x=fc_dates_list, y=y_p95, mode="lines", line=dict(width=0),
+        x=fc_dates_list, y=y_p95, mode="lines",
+        line=dict(width=1, dash="dot", color="rgba(192, 57, 43, 0.40)"),
         showlegend=False, hoverinfo="skip"
     ))
     fig_cone.add_trace(go.Scatter(
-        x=fc_dates_list, y=y_p05, mode="lines", line=dict(width=0),
-        fill="tonexty", fillcolor="rgba(141, 169, 196, 0.14)",
-        name="90% Outer Risk Zone (Extreme Tail)",
+        x=fc_dates_list, y=y_p05, mode="lines",
+        line=dict(width=1, dash="dot", color="rgba(192, 57, 43, 0.40)"),
+        fill="tonexty", fillcolor="rgba(231, 76, 60, 0.09)",
+        name="90% Outer Tail Zone (Extreme Risk)",
         customdata=np.stack([y_p05, y_p95], axis=-1),
         hovertemplate="90% Outer Zone: %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
     ))
 
-    # 80% Normal Safe Corridor (P10-P90)
+    # 80% Normal Safe Corridor (P10-P90) - Distinct Warm Amber
     fig_cone.add_trace(go.Scatter(
         x=fc_dates_list, y=y_p90, mode="lines",
-        line=dict(width=1, dash="dot", color="rgba(41, 128, 185, 0.55)"),
+        line=dict(width=1.5, dash="dash", color="#d97706"),
         showlegend=False, hoverinfo="skip"
     ))
     fig_cone.add_trace(go.Scatter(
         x=fc_dates_list, y=y_p10, mode="lines",
-        line=dict(width=1, dash="dot", color="rgba(41, 128, 185, 0.55)"),
-        fill="tonexty", fillcolor="rgba(52, 152, 219, 0.18)",
+        line=dict(width=1.5, dash="dash", color="#d97706"),
+        fill="tonexty", fillcolor="rgba(245, 158, 11, 0.16)",
         name="80% Safe Corridor (P10–P90)",
         customdata=np.stack([y_p10, y_p90], axis=-1),
         hovertemplate="80% Corridor: %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
     ))
 
-    # 50% Core Likely Zone (P25-P75)
+    # 50% Core Likely Zone (P25-P75) - Crisp Emerald Green
     fig_cone.add_trace(go.Scatter(
-        x=fc_dates_list, y=y_p75, mode="lines", line=dict(width=0),
+        x=fc_dates_list, y=y_p75, mode="lines",
+        line=dict(width=1, color="rgba(5, 150, 105, 0.50)"),
         showlegend=False, hoverinfo="skip"
     ))
     fig_cone.add_trace(go.Scatter(
-        x=fc_dates_list, y=y_p25, mode="lines", line=dict(width=0),
-        fill="tonexty", fillcolor="rgba(19, 64, 116, 0.28)",
-        name="50% Most Likely Zone (Core)",
+        x=fc_dates_list, y=y_p25, mode="lines",
+        line=dict(width=1, color="rgba(5, 150, 105, 0.50)"),
+        fill="tonexty", fillcolor="rgba(16, 185, 129, 0.25)",
+        name="50% Most Likely Core (P25–P75)",
         customdata=np.stack([y_p25, y_p75], axis=-1),
         hovertemplate="50% Core Zone: %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
     ))
 
-    # Expected Median Trajectory (P50)
+    # Expected Median Trajectory (P50) - Bold Royal Indigo
     pct_vs_anchor = ((y_p50 / anchor_close) - 1.0) * 100.0
     fig_cone.add_trace(go.Scatter(
         x=fc_dates_list, y=y_p50, mode="lines",
-        line=dict(color="#0b2545", width=3),
+        line=dict(color="#4338ca", width=3.5),
         name=f"Expected Median Path (→ {fc_view['target_level']:,})",
         customdata=pct_vs_anchor,
         hovertemplate="Expected Median: <b>%{y:,.0f}</b> (%{customdata:+.2f}%)<extra></extra>",
     ))
 
-    # Recent Pre-Anchor Market History
+    # Recent Pre-Anchor Market History - Neutral Slate Gray
     if len(pre_dates) > 0:
         fig_cone.add_trace(go.Scatter(
             x=list(pre_dates), y=pre_close, mode="lines",
-            line=dict(color="#7f8c8d", width=2),
+            line=dict(color="#64748b", width=2),
             name="Recent Actual Market (Pre-Anchor)",
             hovertemplate="Actual Close: %{y:,.2f}<extra></extra>",
         ))
 
-    # Live Market Path Since Anchor
+    # Live Market Path Since Anchor - Bright Crimson
     if len(post_dates) > 1:
         fig_cone.add_trace(go.Scatter(
             x=list(post_dates), y=post_close, mode="lines+markers",
-            line=dict(color="#d90429", width=2.5),
-            marker=dict(size=6, color="#d90429"),
+            line=dict(color="#dc2626", width=3),
+            marker=dict(size=7, color="#dc2626"),
             name="Live Market Path (Since Anchor)",
             hovertemplate="Live Path: <b>%{y:,.2f}</b><extra></extra>",
         ))
@@ -587,7 +591,7 @@ with tab1:
     # Anchor, Live, and Locked Target Key Markers
     fig_cone.add_trace(go.Scatter(
         x=[anchor_dt], y=[anchor_close], mode="markers+text",
-        marker=dict(size=10, color="#2c3e50", symbol="diamond"),
+        marker=dict(size=10, color="#1e293b", symbol="diamond"),
         text=[f"Anchor: {anchor_close:,.0f}"], textposition="bottom left",
         name=f"Origin Anchor ({anchor_short})",
         hovertemplate=f"Origin Anchor ({anchor_short}): <b>%{{y:,.2f}}</b><extra></extra>",
